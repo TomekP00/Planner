@@ -1,0 +1,33 @@
+:root {
+  color-scheme: light;
+  --background: #f7f8f3;
+  --surface: #fff;
+  --accent-surface: #e1ecd8;
+  --primary: #52764b;
+  --primary-hover: #456540;
+  --on-primary: #fff;
+  --text: #26392c;
+  --text-secondary: #657260;
+  --text-muted: #687462;
+  --border: #dfe5da;
+  --control: #75816f;
+  --success: #64865a;
+  --warning: #b58a45;
+  --danger: #b85c5c;
+  --danger-strong: #a13e42;
+  --on-danger: #fff;
+  --backdrop: rgb(17 33 23 / 36%);
+  --shadow-card: 0 2px 6px rgb(34 56 33 / 4%), 0 1px 2px rgb(34 56 33 / 3%);
+  --shadow-nav: 0 -3px 18px rgb(34 56 33 / 5%);
+  --shadow-fab: 0 5px 16px rgb(37 75 37 / 23%), 0 2px 4px rgb(37 75 37 / 8%);
+
+  --progress-track: #c3d6b8;
+  --progress-copy: #415f3d;
+  --streak: #994912;
+  --flame: #ea893c;
+  --streak-surface: #fff3e3;
+  --walk: #496d89;
+  --walk-surface: #e6eff7;
+  --resolve: #9c5364;
+  --resolve-surface: #f9e8e9;
+}

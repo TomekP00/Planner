@@ -1,0 +1,270 @@
+# Daily. product specification
+
+Phase 03 adds the local database, repositories and domain calculations. The
+existing interactive preview remains isolated until Phase 04. Calendar and
+Statistics still show empty states. Backup and restore are future work.
+
+## Product context
+
+Daily. is a noncommercial daily planner and habit tracker for one person.
+
+The primary target device is an iPhone 16 Pro, but the application should also work in desktop browsers.
+
+### Core requirements
+
+- Mobile-first Progressive Web App.
+- Fully functional offline after initial installation.
+- Local-first architecture.
+- All personal data stored locally using IndexedDB.
+- No backend.
+- No authentication.
+- No external API.
+- No cloud synchronization.
+- No push notifications.
+- No paid services.
+- Polish user interface.
+- English source code, identifiers, comments, and technical documentation.
+- Simple, maintainable architecture without unnecessary enterprise abstractions.
+
+## Main screens
+
+1. Today — Dzisiaj
+2. Calendar — Kalendarz
+3. Statistics — Statystyki
+4. Settings — Ustawienia
+
+There is no separate habits screen.
+
+## Today screen
+
+- Current date.
+- Interactive current-week date selector.
+- Daily task completion progress bar.
+- Pending daily activities.
+- Optional weekly goals.
+- Negative habit abstinence counters.
+- Completed tasks section below the other activities.
+- Universal add activity button.
+- Bottom navigation.
+
+Users can reorder activities using drag and drop. The custom order must persist between sessions.
+
+## Activity types
+
+### Daily activity
+
+An activity scheduled every day.
+
+Examples include reading, studying and drinking water.
+
+The user marks it as completed using a checkbox.
+
+### Scheduled activity
+
+An activity scheduled on selected weekdays.
+
+For example, study English on Monday, Wednesday and Friday.
+
+Only scheduled days affect its streak.
+
+### Weekly goal
+
+An activity with a configurable number of required completions per week.
+
+For example, go to the gym four times a week.
+
+Display the current weekly progress, such as 2/4.
+
+Weekly goals are optional on any individual day and do not negatively affect daily task completion progress.
+
+Allow a maximum of one completion per activity per calendar day in the initial version.
+
+### Abstinence habit
+
+An activity representing something the user wants to avoid.
+
+For example, avoid sweets.
+
+Display the number of days since the start of abstinence or the most recent relapse.
+
+Allow the user to register a relapse after confirmation.
+
+Preserve historical records.
+
+## Activity properties
+
+- Required name.
+- Optional description.
+- Optional category.
+- Optional priority.
+- Activity type.
+- Configurable schedule where applicable.
+- Optional streak tracking for positive activities.
+- Persistent display order.
+- Creation date.
+- Archived status.
+
+Do not require the user to select a specific due date when creating an activity.
+
+## Completion behavior
+
+- Completed daily activities move into the completed section.
+- Unchecking a completed activity reverses its completion.
+- Missed activities remain incomplete in historical records.
+- Missed scheduled activities interrupt enabled streaks.
+- Do not automatically carry incomplete activities into the next day.
+- Editing recurring activities must preserve historical completion records.
+- Support editing or deleting an individual occurrence where applicable.
+- Prefer archiving activities when their historical records should be preserved.
+
+## Streak rules
+
+- For a daily activity, count consecutive completed calendar days.
+- For a scheduled activity, count consecutive completed scheduled occurrences.
+- For a weekly goal, count consecutive weeks in which the weekly target was achieved.
+- For an abstinence habit, count elapsed calendar days since the start or most recent relapse.
+- Measure streaks in whole calendar days or weeks.
+- Streaks must be calculated from historical records rather than stored as incrementing counters.
+- Recalculate streaks when completion history changes.
+- An unfinished current day must not prematurely interrupt an existing streak.
+- Weeks start on Monday.
+- Calendar boundaries use local dates.
+- Handle daylight saving time correctly.
+
+## Calendar
+
+- Weekly and monthly views.
+- Historical activity completion.
+- Ability to inspect individual dates.
+- Clear visual indication of daily activity.
+
+## Statistics
+
+- Completed activity counts.
+- Completion rate.
+- Activity heatmap inspired by GitHub.
+- Current and longest streaks.
+- Weekly and monthly statistics.
+- Historical activity charts.
+
+## Settings
+
+- Light and dark themes.
+- Light theme enabled by default.
+- Activity management.
+- JSON data export and import.
+- Application information.
+
+## Local data and history
+
+Dexie opens `DailyDB` version 1 on the first query. Each row has a UUID key
+generated by `crypto.randomUUID()`. Creation and update timestamps use epoch
+milliseconds. Calendar fields use validated local `YYYY-MM-DD` strings.
+ISO weekdays run from Monday (1) through Sunday (7). Calendar arithmetic uses
+local dates and calendar-day differences across clock changes.
+
+| Store                  | Contents and additional indexes                                                                                                                                                                                   |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `activities`           | Name, original type and schedule, optional description, category, priority, icon and positive streak preference, start date, timestamps and archive periods. Indexed by sort order, category ID and archive date. |
+| `categories`           | Name, optional icon and color, indexed by sort order. Removing a category detaches its activities.                                                                                                                |
+| `completions`          | Positive events with creation timestamps. Unique by activity and date, also indexed separately by each.                                                                                                           |
+| `relapses`             | Abstinence events with the same uniqueness and indexes as completions.                                                                                                                                            |
+| `scheduleVersions`     | Schedule changes indexed by activity and unique by activity and effective date.                                                                                                                                   |
+| `occurrenceExceptions` | Skips and overrides, unique by activity and date, also indexed separately by each.                                                                                                                                |
+| `settings`             | Reserved for future preferences such as completed-section visibility. Theme stays in localStorage.                                                                                                                |
+
+### Effective dates and corrections
+
+- The inclusive start date defaults to the local creation day. The last applicable
+  version takes precedence over the original schedule. Daily and selected-weekday
+  schedules can switch on a specified date from today onward. Weekly targets
+  range from 1 to 7 and change on Mondays, normally the next Monday. A future
+  start uses its first applicable week at the earliest.
+- A skip removes one mandatory occurrence from progress and streak expectations.
+  An override includes that date, even on an otherwise unscheduled weekday,
+  and can replace its name or description. Clearing the exception reveals the
+  underlying schedule. Recurrences and misses have no generated database rows.
+- Record events only on eligible dates through today. A correction can add or
+  remove a historical event. Repeated adds return the existing event. Each
+  toggle flips the stored state in one transaction. Skips and schedule edits
+  preserve existing records.
+- Daily progress uses eligible mandatory tasks and rounds the percentage to a
+  whole number. An empty day has zero counts and 0%. Weekly totals count distinct
+  dates, including completions above target. A partial first week can earn credit.
+  An unfinished current week preserves the previous streak until the week ends.
+- Positive streaks require opt-in. Calculate current and longest runs from records
+  through the reference date. Abstinence starts at zero, resets to zero on a
+  relapse, and includes the ongoing period when finding the longest run.
+- Archiving takes effect on the first inactive date. Restoring resumes on the
+  restoration date and keeps the intervening inactive interval. Inactive days
+  create no missed tasks, fully inactive weeks are ignored, and time archived
+  adds no abstinence days. History remains available. Only explicit permanent
+  deletion removes the activity and all its dependent rows in one transaction.
+
+## Data safety
+
+- Persistent data must survive normal application updates.
+- Use versioned Dexie database schemas.
+- Never delete or recreate the database as part of a normal update.
+- Use explicit migrations when schema changes are necessary.
+- JSON backup and restore will be implemented in a later phase.
+
+## Design direction
+
+Soft Minimal, inspired by modern native iOS applications.
+
+### Initial light theme
+
+```text
+Background:       #F7F8F3
+Surface:          #FFFFFF
+Accent surface:   #E1ECD8
+Primary:          #52764B
+Primary text:     #26392C
+```
+
+### Design characteristics
+
+- Clean and minimal.
+- White and soft green color scheme.
+- Generous whitespace.
+- Rounded cards.
+- Subtle shadows.
+- Clear typography.
+- Native system font stack.
+- Subtle animations.
+- Bottom navigation.
+- Bottom sheets for forms.
+- Accessible contrast.
+- Touch targets of at least 44 CSS pixels where practical.
+- Support iOS safe-area insets.
+- Responsive desktop layout.
+- Avoid excessive decoration and unnecessary gradients.
+
+The initial dark theme uses deep green surfaces with lighter sage accents.
+Both palettes use semantic tokens in `src/styles/themes/`. The light theme
+uses a darker muted text color for contrast. The shell respects reduced motion,
+system font settings and safe areas.
+
+### Preview boundaries
+
+- Today shows a Monday-to-Sunday selector and sample tasks, weekly goals,
+  abstinence counters and completed tasks. Temporary checkmarks and resets
+  live only in React state. No planner records are created.
+- The add sheet lists the four types. Creation forms and drag-and-drop will
+  follow in a later phase.
+- Only the theme is saved by the preview, under `daily.theme` in localStorage.
+  Planner data access is prepared for Phase 04 without connecting the preview.
+
+## Architecture
+
+- Use strict TypeScript, React, React Router and Vite with npm.
+- Group screens by feature. Keep domain logic independent of React components.
+- Use Dexie and dexie-react-hooks with IndexedDB as the persistent source of truth.
+  Use Zustand primarily for transient UI state. Avoid mirroring database records in stores.
+- Use date-fns for date handling, Lucide React for icons, Motion for animation,
+  dnd-kit for touch-friendly reordering and Recharts for charts.
+- Use SCSS and SCSS Modules with shared tokens. Build lightweight components
+  in-house. Avoid Tailwind CSS, Bootstrap, Material UI and other component frameworks.
+- Use vite-plugin-pwa for installation and offline support.
+- Use ESLint, Prettier, Vitest, React Testing Library and Playwright for development and verification.

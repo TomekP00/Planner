@@ -1,0 +1,43 @@
+.bar {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: var(--space-2);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--progress-track);
+  color: var(--primary);
+
+  &::-webkit-progress-bar {
+    background: transparent;
+  }
+
+  &::-webkit-progress-value {
+    border-radius: var(--radius-full);
+    background: currentColor;
+    transition: width var(--duration-normal) var(--ease-out);
+  }
+
+  &::-moz-progress-bar {
+    border-radius: var(--radius-full);
+    background: currentColor;
+  }
+}
+
+.segments {
+  display: flex;
+  gap: var(--space-1);
+
+  span {
+    flex: 1;
+    height: 0.375rem;
+    border-radius: var(--radius-full);
+    background: var(--border);
+    transition: background var(--duration-fast);
+
+    &[data-filled='true'] {
+      background: var(--success);
+    }
+  }
+}

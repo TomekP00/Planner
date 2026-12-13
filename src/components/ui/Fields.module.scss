@@ -1,0 +1,131 @@
+.field {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--semibold);
+
+  input,
+  textarea,
+  select {
+    min-width: 0;
+    width: 100%;
+    padding: var(--space-3);
+    background-color: var(--surface);
+    border: 1px solid var(--control);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-base);
+    font-weight: var(--regular);
+
+    &::placeholder {
+      color: var(--text-muted);
+      opacity: 1;
+    }
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  select {
+    appearance: none;
+    padding-right: var(--space-10);
+  }
+}
+
+.select {
+  position: relative;
+
+  svg {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    right: var(--space-3);
+    pointer-events: none;
+  }
+}
+
+.checkbox,
+.switch {
+  display: flex;
+  align-items: center;
+  position: relative;
+  min-height: var(--touch-size);
+  gap: var(--space-3);
+  line-height: var(--leading-label);
+  cursor: pointer;
+  touch-action: manipulation;
+  border-radius: var(--radius-sm);
+
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+  }
+
+  &:has(:focus-visible) {
+    outline: 3px solid var(--primary);
+    outline-offset: 3px;
+  }
+
+  &:has(:disabled) {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+}
+
+.check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: 50%;
+  border: 2px solid var(--control);
+  color: transparent;
+  transition:
+    background var(--duration-fast),
+    border-color var(--duration-fast);
+}
+
+input:checked + .check {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.switch {
+  justify-content: space-between;
+  flex: 1;
+  font-weight: var(--medium);
+}
+
+.track {
+  display: flex;
+  flex: none;
+  align-items: center;
+  background: var(--control);
+  width: 3.25rem;
+  height: 2rem;
+  border-radius: var(--radius-full);
+  padding: var(--space-1);
+  transition: background var(--duration-fast);
+
+  &::after {
+    content: '';
+    width: var(--space-6);
+    height: var(--space-6);
+    background: var(--surface);
+    border-radius: 50%;
+    transition: transform var(--duration-normal) var(--ease-out);
+  }
+}
+
+input:checked + .track {
+  background: var(--primary);
+
+  &::after {
+    transform: translateX(var(--space-5));
+  }
+}

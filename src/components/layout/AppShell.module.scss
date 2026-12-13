@@ -1,0 +1,66 @@
+@use '../../styles/variables' as tokens;
+
+.main {
+  height: calc(100dvh - var(--nav-offset));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: var(--space-4);
+  padding-inline: var(--safe-left) var(--safe-right);
+  @media (min-width: tokens.$tablet) {
+    scrollbar-gutter: stable both-edges;
+  }
+
+  &:focus {
+    outline: none;
+  }
+
+  &:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  @media (max-width: tokens.$wide) {
+    &:has([data-floating-action]) {
+      height: calc(100dvh - var(--nav-offset) - var(--fab-size) - var(--space-4));
+
+      &::after {
+        content: '';
+        position: fixed;
+        inset-inline: 0;
+        bottom: calc(var(--nav-offset) + var(--fab-size) + var(--space-4) - 1px);
+        height: var(--space-4);
+        pointer-events: none;
+        background: linear-gradient(transparent, var(--background));
+      }
+    }
+  }
+}
+
+.page {
+  width: min(100% - 2 * var(--gutter), var(--page-width));
+  margin-inline: auto;
+  padding-top: calc(var(--space-5) + var(--safe-top));
+  padding-bottom: var(--space-6);
+
+  @media (min-width: tokens.$tablet) {
+    padding-top: calc(var(--space-8) + var(--safe-top));
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.eyebrow {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  font-weight: var(--medium);
+  margin-bottom: var(--space-1);
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 244 156" preserveAspectRatio="xMaxYMax slice">
+  <style>
+    #sky {
+      --sun: #f5ca71; --cloud: #f8f9ea; --far: #c1d7af; --middle: #a4c794;
+      --meadow: #80ae78; --slope: #66965f; --foreground: #46754e;
+      --trees: #3a6949; --path: #f5f0c2; --birds: #57774a;
+    }
+    #night:target + #sky {
+      --sun: #ffe3a1; --cloud: #43604c; --far: #45674e; --middle: #56805b;
+      --meadow: #406e51; --slope: #315b43; --foreground: #203f32;
+      --trees: #193628; --path: #a1c29b; --birds: #b6d2ac;
+    }
+    #night:target + #sky .day, #night:not(:target) + #sky .night { display: none; }
+  </style>
+  <defs>
+    <path id="pine" d="M-1 0V-8H-10L-5-20H-8L-4-31H-6L0-50L6-31H4L8-20H5L10-8H1V0Z"/>
+    <path id="star" d="M0-4Q0 0 3 0Q0 0 0 4Q0 0-3 0Q0 0 0-4" />
+  </defs>
+  <g id="night"/>
+  <g id="sky">
+    <g fill="var(--sun)">
+      <circle class="day" cx="141" cy="61" r="29"/>
+      <path class="night" d="M157 39A26 26 0 1 1 124 72A24 24 0 0 0 157 39"/>
+      <g class="night">
+        <use href="#star" x="83" y="46"/><use href="#star" x="185" y="57"/>
+        <use href="#star" x="207" y="32"/><use href="#star" x="117" y="29"/>
+      </g>
+    </g>
+    <path fill="var(--cloud)" d="M56 77q4-7 12-6c2-13 21-15 25-2 10-4 14 2 14 4q6-1 10 4ZM162 47q2-4 9-4c1-8 12-10 15-2q11-1 12 6Z"/>
+    <path class="day" d="M78 40q5-1 9 5 2-7 8-8M99 54q4 0 6 4 2-5 6-5" fill="none" stroke="var(--birds)" stroke-width="2.1" stroke-linecap="round"/>
+    <path fill="var(--far)" d="M21 156C84 94 99 62 148 79S213 60 244 51V156Z"/>
+    <path fill="var(--middle)" d="M14 156C73 100 90 84 136 101S195 73 244 69V156Z"/>
+    <path fill="var(--meadow)" d="M69 156C102 109 142 96 181 99Q213 96 244 85V156Z"/>
+    <path fill="var(--slope)" d="M0 156C79 143 77 103 146 119S210 96 244 92V156Z"/>
+    <path fill="var(--path)" d="M157 99C114 105 202 108 163 120S112 141 131 156H92C102 130 140 126 158 118C189 109 107 104 157 99Z"/>
+    <g fill="var(--trees)">
+      <use href="#pine" transform="translate(215 117) scale(1.48)"/>
+      <use href="#pine" transform="translate(192 121) scale(.93)"/>
+      <use href="#pine" transform="translate(236 118) scale(1.1)"/>
+      <use href="#pine" transform="translate(91 131) scale(.7)"/>
+      <use href="#pine" transform="translate(77 136) scale(.5)"/>
+    </g>
+    <path fill="var(--foreground)" d="M147 156Q189 109 244 112V156ZM9 156Q43 133 96 129Q66 139 59 156Z"/>
+  </g>
+</svg>
