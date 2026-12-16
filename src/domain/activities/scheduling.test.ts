@@ -106,6 +106,7 @@ describe('daily progress', () => {
     const gym = history({ type: 'weeklyGoal', name: 'Gym', target: 3 }, [], 'c')
     const habit = history({ type: 'abstinence', name: 'No sweets' }, [], 'd')
     const view = dayView([skipped, done, gym, habit], '2026-01-05')
+    expect(view.skipped).toEqual([skipped.activity])
     expect(view.progress).toEqual({ mandatory: 1, completed: 1, remaining: 0, percentage: 100 })
     expect(view.weeklyGoals[0]?.progress.count).toBe(0)
     expect(view.abstinence[0]?.streak).toEqual({ current: 0, longest: 0 })
@@ -118,7 +119,7 @@ describe('daily progress', () => {
     b.activity.archivedOn = '2026-01-07'
     expect(activitiesForDate([a, b], '2026-01-06')).toEqual([b.activity, a.activity])
     expect(dayView([a, b], '2026-01-08').abstinence).toEqual([
-      { activity: a.activity, streak: { current: 3, longest: 3 } },
+      { activity: a.activity, relapsedOnDate: false, streak: { current: 3, longest: 3 } },
     ])
   })
 })

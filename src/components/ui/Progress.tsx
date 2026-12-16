@@ -16,7 +16,8 @@ export function SegmentedProgress({ label, value, max }: ProgressProps) {
       className={styles.segments}
       role="progressbar"
       aria-label={label}
-      aria-valuenow={value}
+      aria-valuenow={Math.min(value, max)}
+      aria-valuetext={`${value} z ${max}`}
       aria-valuemax={max}
       aria-valuemin={0}
     >

@@ -34,6 +34,10 @@ $wide: 54rem;
   --layer-nav: 10;
   --layer-fab: 20;
 
+  --viewport-height: 100vh;
+  @supports (height: 100dvh) {
+    --viewport-height: 100dvh;
+  }
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);

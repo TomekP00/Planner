@@ -1,7 +1,12 @@
 @use '../../styles/variables' as tokens;
 
+.shell {
+  padding-top: var(--safe-top);
+  --content-height: calc(var(--viewport-height) - var(--nav-offset) - var(--safe-top));
+}
+
 .main {
-  height: calc(100dvh - var(--nav-offset));
+  height: var(--content-height);
   overflow-y: auto;
   overscroll-behavior: contain;
   scroll-padding-block: var(--space-4);
@@ -18,9 +23,18 @@
     overflow: hidden;
   }
 
+  @media (width > tokens.$wide) {
+    &:has([data-floating-action]) {
+      // Leave space for the side button on short landscape screens.
+      --reserve: max(0px, var(--fab-size) + var(--space-2) - var(--gutter));
+      padding-inline: calc(var(--safe-left) + var(--reserve))
+        calc(var(--safe-right) + var(--reserve));
+    }
+  }
+
   @media (max-width: tokens.$wide) {
     &:has([data-floating-action]) {
-      height: calc(100dvh - var(--nav-offset) - var(--fab-size) - var(--space-4));
+      height: calc(var(--content-height) - var(--fab-size) - var(--space-4));
 
       &::after {
         content: '';
@@ -38,29 +52,10 @@
 .page {
   width: min(100% - 2 * var(--gutter), var(--page-width));
   margin-inline: auto;
-  padding-top: calc(var(--space-5) + var(--safe-top));
+  padding-top: var(--space-5);
   padding-bottom: var(--space-6);
 
   @media (min-width: tokens.$tablet) {
-    padding-top: calc(var(--space-8) + var(--safe-top));
-  }
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
-.eyebrow {
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-  font-weight: var(--medium);
-  margin-bottom: var(--space-1);
-
-  &::first-letter {
-    text-transform: uppercase;
+    padding-top: var(--space-8);
   }
 }

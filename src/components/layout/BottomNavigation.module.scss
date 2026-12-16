@@ -17,7 +17,10 @@
     margin-inline: auto;
     bottom: calc(var(--space-5) + var(--safe-bottom));
     min-height: var(--nav-height);
-    width: min(var(--page-width), 100% - 2 * var(--gutter));
+    width: min(
+      var(--page-width),
+      100% - 2 * max(var(--gutter), var(--safe-left), var(--safe-right))
+    );
     border: 1px solid var(--border);
     border-radius: var(--radius-xl);
     padding: var(--space-1);

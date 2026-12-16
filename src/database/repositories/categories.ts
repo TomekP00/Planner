@@ -1,6 +1,7 @@
 import type { Category } from '../../domain/activities/models'
 import { categoryMetadata } from '../../domain/activities/validation'
 import { db } from '../db'
+import { write } from './writes'
 
 type CategoryInput = Pick<Category, 'name' | 'icon' | 'color'>
 
@@ -9,7 +10,7 @@ export function listCategories() {
 }
 
 export function createCategory(input: CategoryInput) {
-  return db.transaction('rw', db.categories, async () => {
+  return write([db.categories], async () => {
     const last = await db.categories.orderBy('sortOrder').last()
     const category: Category = {
       ...categoryMetadata(input),
@@ -22,7 +23,7 @@ export function createCategory(input: CategoryInput) {
 }
 
 export function updateCategory(id: string, patch: Partial<CategoryInput>) {
-  return db.transaction('rw', db.categories, async () => {
+  return write([db.categories], async () => {
     const category = await db.categories.get(id)
     if (!category) throw new Error('Category not found')
     const updated = { ...category, ...categoryMetadata({ ...category, ...patch }) }
@@ -32,7 +33,7 @@ export function updateCategory(id: string, patch: Partial<CategoryInput>) {
 }
 
 export function updateCategoryOrder(ids: readonly string[]) {
-  return db.transaction('rw', db.categories, async () => {
+  return write([db.categories], async () => {
     const categories = await listCategories()
     const order = new Set(ids)
     if (
@@ -47,7 +48,7 @@ export function updateCategoryOrder(ids: readonly string[]) {
 }
 
 export function deleteCategory(id: string) {
-  return db.transaction('rw', db.categories, db.activities, async () => {
+  return write([db.categories, db.activities], async () => {
     await db.activities
       .where('categoryId')
       .equals(id)

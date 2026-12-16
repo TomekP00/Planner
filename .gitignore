@@ -15,3 +15,9 @@ blob-report/
 Thumbs.db
 .idea/
 .vscode/
+.wrangler/
+.dev.vars
+.dev.vars.*
+daily-backup-*.json
+*.pem
+*.key

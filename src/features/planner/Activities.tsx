@@ -1,134 +1,188 @@
-import { useState } from 'react'
-import { Check, Flame, GripVertical, Plus, RotateCcw, Trophy, type LucideIcon } from 'lucide-react'
-import { Card, Checkbox, ConfirmDialog, IconButton, SegmentedProgress } from '../../components/ui'
+import { Check, CircleCheck, Ellipsis, Flame, Plus, RotateCcw, Trophy } from 'lucide-react'
+import { Checkbox, IconButton, SegmentedProgress } from '../../components/ui'
+import type { dayView } from '../../domain/activities/dayView'
+import type { Activity } from '../../domain/activities/models'
+import { useActivityStreak } from '../../hooks/usePlanner'
+import { days, streakText } from '../../utils/streakText'
+import type { LocalDate } from '../../utils/localDate'
+import { ActivityIcon } from './ActivityIcons'
 import styles from './Activities.module.scss'
 
-type Task = {
-  id: string
-  name: string
-  description?: string
-  streak?: number
-  done: boolean
+type Day = ReturnType<typeof dayView>
+
+type ItemActions = {
+  reference: LocalDate
+  disabled: boolean
+  onMenu: () => void
 }
 
-type TaskListProps = {
-  tasks: Task[]
-  onToggle: (id: string) => void
-}
+type PositiveActions = ItemActions & { onToggle: () => void }
 
-export function TaskList({ tasks, onToggle }: TaskListProps) {
+function Streak({ activity, reference }: { activity: Activity; reference: LocalDate }) {
+  const streak = useActivityStreak(activity.id, reference)
+  if (!streak) return null
+  const { current } = streak
+  const weekly = activity.type === 'weeklyGoal'
   return (
-    <Card className={styles.tasks}>
-      <ul>
-        {tasks.map(({ id, name, description, streak, done }) => (
-          <li key={id} className={styles.row} data-done={done}>
-            {!done && <GripVertical className={styles.grip} size={18} aria-hidden="true" />}
-            <Checkbox
-              checked={done}
-              onChange={() => onToggle(id)}
-              label={
-                <>
-                  <span className={styles.name}>{name}</span>
-                  {description && <span className={styles.description}>{description}</span>}
-                </>
-              }
-            />
-            {!done && streak !== undefined && (
-              <span className={styles.streak} aria-label={`Seria: ${streak} dni`} role="img">
-                <Flame size={16} aria-hidden="true" />
-                {streak}
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
-    </Card>
+    <span
+      className={styles.streak}
+      aria-label={`Seria: ${streakText(current, streak.unit)}`}
+      role="img"
+    >
+      <Flame size={16} aria-hidden="true" />
+      {current}
+      {weekly && ' tyg.'}
+    </span>
   )
 }
 
-type WeeklyGoalProps = {
-  name: string
-  icon: LucideIcon
-  count: number
-  target: number
+function Options({ name, onMenu }: { name: string; onMenu: () => void }) {
+  return (
+    <IconButton
+      icon={Ellipsis}
+      aria-haspopup="dialog"
+      label={`Opcje: ${name}`}
+      onClick={(event) => {
+        event.currentTarget.focus({ preventScroll: true })
+        onMenu()
+      }}
+    />
+  )
 }
 
-export function WeeklyGoal({ name, icon: Icon, count, target }: WeeklyGoalProps) {
-  const [checked, setChecked] = useState(false)
-  const value = count + Number(checked)
-
+export function Task({
+  activity,
+  done,
+  reference,
+  disabled,
+  onToggle,
+  onMenu,
+}: {
+  activity: Activity
+  done: boolean
+  disabled: boolean
+  onToggle: () => void
+  reference?: LocalDate
+  onMenu?: () => void
+}) {
+  const { name, description, icon, trackStreak } = activity
   return (
-    <Card className={styles.goal}>
-      <span className={styles.symbol}>
-        <Icon size={22} aria-hidden="true" />
-      </span>
-      <div className={styles.goalDetails}>
-        <div className={styles.goalName}>
-          <h3>{name}</h3>
-          <span>
-            {value}/{target}
-          </span>
-        </div>
-        <SegmentedProgress label={name} value={value} max={target} />
-      </div>
+    <>
+      <Checkbox
+        checked={done}
+        onChange={onToggle}
+        disabled={disabled}
+        aria-label={name}
+        label={
+          <>
+            <span className={styles.name} data-done={done}>
+              {icon && <ActivityIcon id={icon} size={16} />}
+              {name}
+            </span>
+            {description && <span className={styles.description}>{description}</span>}
+          </>
+        }
+      />
+      {trackStreak && reference && <Streak activity={activity} reference={reference} />}
+      {onMenu && <Options name={name} onMenu={onMenu} />}
+    </>
+  )
+}
+
+export function WeeklyGoal({
+  goal,
+  reference,
+  onMenu,
+  disabled,
+  onToggle,
+}: PositiveActions & { goal: Day['weeklyGoals'][number] }) {
+  const {
+    activity: { name },
+    completedOnDate,
+  } = goal
+  return (
+    <>
+      <WeeklyGoalSummary goal={goal} reference={reference} />
       <IconButton
         className={styles.add}
-        icon={checked ? Check : Plus}
-        label={`Wykonano dzisiaj: ${name}`}
-        aria-pressed={checked}
-        onClick={() => setChecked(!checked)}
+        icon={completedOnDate ? Check : Plus}
+        label={`Wykonano w wybranym dniu: ${name}`}
+        aria-pressed={completedOnDate}
+        disabled={disabled}
+        onClick={onToggle}
       />
-    </Card>
+      <Options name={name} onMenu={onMenu} />
+    </>
   )
 }
 
-type ResolutionProps = {
-  name: string
-  icon: LucideIcon
-  days: number
-  longest: number
+export function WeeklyGoalSummary({
+  goal,
+  reference,
+}: {
+  goal: Day['weeklyGoals'][number]
+  reference?: LocalDate
+}) {
+  const { activity, progress } = goal
+  const { count, target, achieved } = progress
+  const { name, icon, trackStreak } = activity
+  return (
+    <>
+      <span className={styles.symbol}>
+        <ActivityIcon id={icon} fallback="weeklyGoal" />
+      </span>
+      <div className={styles.details}>
+        <div className={styles.goalName}>
+          <h3>{name}</h3>
+          <span className={styles.count} aria-live="polite">
+            {achieved && <CircleCheck size={16} aria-label="Cel osiągnięty" role="img" />}
+            {count}/{target}
+          </span>
+        </div>
+        <SegmentedProgress label={name} value={count} max={target} />
+        {trackStreak && reference && <Streak activity={activity} reference={reference} />}
+      </div>
+    </>
+  )
 }
 
-export function AbstinenceCard({ name, icon: Icon, days, longest }: ResolutionProps) {
-  const [confirming, setConfirming] = useState(false)
-  const [reset, setReset] = useState(false)
-
+export function AbstinenceCard({
+  habit,
+  onMenu,
+  disabled,
+  onReset,
+}: Omit<ItemActions, 'reference'> & {
+  habit: Day['abstinence'][number]
+  onReset: () => void
+}) {
+  const { activity, streak, relapsedOnDate } = habit
+  const { name, icon } = activity
   return (
-    <Card className={styles.resolution}>
-      <span className={styles.symbol}>
-        <Icon size={22} aria-hidden="true" />
+    <>
+      <span className={styles.resolution}>
+        <ActivityIcon id={icon} fallback="abstinence" />
       </span>
-      <div>
+      <div className={styles.details}>
         <h3>{name}</h3>
         <div className={styles.metrics}>
-          <strong aria-live="polite">{reset ? 0 : days} dni</strong>
+          <strong aria-live="polite">{days(streak.current)}</strong>
           <span>
             <Trophy size={15} aria-hidden="true" />
-            Rekord {longest} dni
+            Rekord {days(streak.longest)}
           </span>
         </div>
       </div>
       <IconButton
         label={`Zresetuj serię: ${name}`}
         icon={RotateCcw}
-        disabled={reset}
+        disabled={disabled || relapsedOnDate}
         aria-haspopup="dialog"
         onClick={(event) => {
           event.currentTarget.focus({ preventScroll: true })
-          setConfirming(true)
+          onReset()
         }}
       />
-      <ConfirmDialog
-        open={confirming}
-        title="Zresetować serię?"
-        description={`Licznik „${name}” wróci do zera. Twój rekord pozostanie bez zmian.`}
-        confirmLabel="Zresetuj"
-        onClose={() => setConfirming(false)}
-        onConfirm={() => {
-          setReset(true)
-          setConfirming(false)
-        }}
-      />
-    </Card>
+      <Options name={name} onMenu={onMenu} />
+    </>
   )
 }

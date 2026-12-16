@@ -2,6 +2,7 @@ import type { Activity, ActivityPlan, Completion, Relapse } from '../../domain/a
 import { isActiveOn, isScheduledOn } from '../../domain/activities/scheduling'
 import { localDateKey, parseLocalDate, type LocalDate } from '../../utils/localDate'
 import { db } from '../db'
+import { write } from './writes'
 import { requireActivity } from './activities'
 
 export async function readPlan(activity: Activity): Promise<ActivityPlan> {
@@ -28,32 +29,28 @@ async function changeEvent(
   parseLocalDate(date)
   if (date > localDateKey(new Date())) throw new RangeError('Future events are not allowed')
   const events = kind === 'completion' ? db.completions : db.relapses
-  return db.transaction(
-    'rw',
-    [db.activities, events, db.scheduleVersions, db.occurrenceExceptions],
-    async () => {
-      const activity = await requireActivity(activityId)
-      if ((kind === 'relapse') !== (activity.type === 'abstinence')) {
-        throw new Error('Event does not match the activity type')
-      }
-      if (date < activity.startDate) throw new RangeError('Date precedes the activity start')
+  return write([db.activities, events, db.scheduleVersions, db.occurrenceExceptions], async () => {
+    const activity = await requireActivity(activityId)
+    if ((kind === 'relapse') !== (activity.type === 'abstinence')) {
+      throw new Error('Event does not match the activity type')
+    }
+    if (date < activity.startDate) throw new RangeError('Date precedes the activity start')
 
-      const existing = await events.get({ activityId, date })
-      if (action === 'remove' || (action === 'toggle' && existing)) {
-        if (existing) await events.delete(existing.id)
-        return undefined
-      }
-      if (existing) return existing
+    const existing = await events.get({ activityId, date })
+    if (action === 'remove' || (action === 'toggle' && existing)) {
+      if (existing) await events.delete(existing.id)
+      return undefined
+    }
+    if (existing) return existing
 
-      if (!isActiveOn(activity, date)) throw new Error('Activity is archived on this date')
-      if (kind === 'completion' && !isScheduledOn(await readPlan(activity), date)) {
-        throw new Error('Activity is not scheduled on this date')
-      }
-      const event = { id: crypto.randomUUID(), activityId, date, createdAt: Date.now() }
-      await events.add(event)
-      return event
-    },
-  )
+    if (!isActiveOn(activity, date)) throw new Error('Activity is archived on this date')
+    if (kind === 'completion' && !isScheduledOn(await readPlan(activity), date)) {
+      throw new Error('Activity is not scheduled on this date')
+    }
+    const event = { id: crypto.randomUUID(), activityId, date, createdAt: Date.now() }
+    await events.add(event)
+    return event
+  })
 }
 
 export async function markCompleted(activityId: string, date: LocalDate): Promise<Completion> {

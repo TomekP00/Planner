@@ -1,28 +1,11 @@
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { CalendarDays } from 'lucide-react'
-import { startOfTomorrow } from 'date-fns'
+import type { dailyProgress } from '../../domain/activities/progress'
 import type { LocalDate } from '../../utils/localDate'
-import { PageHeader } from '../../components/layout/AppShell'
+import { PageHeader } from '../../components/layout/PageHeader'
 import { Card, ProgressBar } from '../../components/ui'
 import { currentWeek, localDateKey } from './week'
 import styles from './DayOverview.module.scss'
-
-export function useToday() {
-  const [today, setToday] = useState(() => new Date())
-
-  useEffect(() => {
-    const refresh = () => setToday(new Date())
-    const timer = window.setTimeout(refresh, startOfTomorrow().getTime() - Date.now())
-    document.addEventListener('visibilitychange', refresh)
-    return () => {
-      clearTimeout(timer)
-      document.removeEventListener('visibilitychange', refresh)
-    }
-  }, [today])
-
-  return today
-}
 
 type WeekProps = {
   today: Date
@@ -31,18 +14,27 @@ type WeekProps = {
 }
 
 export function WeekHeader({ today, selected, onSelect }: WeekProps) {
+  const current = localDateKey(today)
   const days = currentWeek(today)
   const day = days.find((item) => item.key === selected)
 
   return (
     <>
       <PageHeader
-        title="Mój dzień."
+        title={
+          current === selected ? 'Mój dzień.' : selected < current ? 'Miniony dzień.' : 'Plan dnia.'
+        }
         eyebrow={<time dateTime={selected}>{day?.fullName}</time>}
         action={
-          <Link className={styles.calendar} to="/calendar" aria-label="Otwórz kalendarz">
-            <CalendarDays size={22} aria-hidden="true" />
-          </Link>
+          selected !== current ? (
+            <button type="button" className={styles.today} onClick={() => onSelect(current)}>
+              Dzisiaj
+            </button>
+          ) : (
+            <Link className={styles.calendar} to="/calendar" aria-label="Otwórz kalendarz">
+              <CalendarDays size={22} aria-hidden="true" />
+            </Link>
+          )
         }
       />
       <div role="group" aria-label="Bieżący tydzień" className={styles.week}>
@@ -50,13 +42,12 @@ export function WeekHeader({ today, selected, onSelect }: WeekProps) {
           <button
             key={key}
             type="button"
-            aria-label={fullName}
-            aria-current={key === localDateKey(today) ? 'date' : undefined}
+            aria-description={fullName}
+            aria-current={key === current ? 'date' : undefined}
             aria-pressed={key === selected}
             onClick={() => onSelect(key)}
           >
-            {label}
-            <strong>{number}</strong>
+            {label} <strong>{number}</strong>
           </button>
         ))}
       </div>
@@ -64,16 +55,28 @@ export function WeekHeader({ today, selected, onSelect }: WeekProps) {
   )
 }
 
-export function DailyProgress({ done, total }: { done: number; total: number }) {
+export function DailyProgress({
+  completed,
+  mandatory,
+  percentage,
+}: ReturnType<typeof dailyProgress>) {
   return (
     <Card className={styles.progress}>
       <div className={styles.info}>
         <h2>Postęp dnia</h2>
-        <strong>{Math.round((done / total) * 100)}%</strong>
-        <ProgressBar label="Postęp dnia" value={done} max={total} />
-        <p aria-live="polite">
-          {done} z {total} zadań wykonanych
-        </p>
+        {mandatory > 0 ? (
+          <>
+            <strong>{percentage}%</strong>
+            <ProgressBar label="Postęp dnia" value={completed} max={mandatory} />
+            <p aria-live="polite">
+              {mandatory === 1
+                ? `Wykonano ${completed} z 1`
+                : `${completed} z ${mandatory} zadań wykonanych`}
+            </p>
+          </>
+        ) : (
+          <p>Brak zaplanowanych zadań na ten dzień.</p>
+        )}
       </div>
     </Card>
   )

@@ -1,0 +1,125 @@
+.list {
+  padding-block: 0;
+}
+.row {
+  display: grid;
+  position: relative;
+  gap: var(--space-2);
+  padding-block: var(--space-4);
+  & + & {
+    border-top: 1px solid var(--border);
+  }
+  button {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    border-radius: var(--radius-sm);
+    @media (hover: hover) {
+      &:hover {
+        background: color-mix(in srgb, var(--primary) 6%, transparent);
+      }
+    }
+  }
+}
+.name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text);
+  font-weight: var(--semibold);
+  letter-spacing: -0.01em;
+  min-width: 0;
+  small {
+    display: block;
+    color: var(--text-secondary);
+    font-size: var(--text-xs);
+    font-weight: var(--medium);
+  }
+  svg {
+    color: var(--primary);
+  }
+}
+.title,
+.bar,
+.sheet li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+.title strong {
+  margin-left: auto;
+  color: var(--primary-hover);
+  font-size: var(--text-base);
+  flex-shrink: 0;
+}
+.bar {
+  gap: var(--space-3);
+  font-size: var(--text-caption);
+  span {
+    white-space: nowrap;
+  }
+  progress {
+    min-width: 0;
+    height: 0.375rem;
+  }
+}
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-caption);
+  span {
+    flex: 1 1 auto;
+  }
+  strong {
+    display: block;
+    color: var(--primary-hover);
+    font-size: var(--text-base);
+    font-weight: var(--semibold);
+  }
+}
+.stack {
+  display: grid;
+  gap: var(--space-3);
+}
+.detail {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  .pair {
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--border);
+  }
+}
+.note {
+  font-size: var(--text-xs);
+  margin: var(--space-2) var(--space-1) 0;
+  color: var(--text-secondary);
+}
+.sheet {
+  display: grid;
+  gap: var(--space-3);
+  h3 {
+    margin-top: var(--space-2);
+  }
+  li {
+    padding-block: var(--space-2);
+  }
+  li + li {
+    border-top: 1px solid var(--border);
+  }
+  li span {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--text);
+  }
+  .title strong {
+    font-size: var(--text-xl);
+  }
+}

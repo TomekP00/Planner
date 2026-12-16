@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   calendarDaysBetween,
   localDateKey,
+  localDates,
   nextMonday,
   parseLocalDate,
   shiftDate,
@@ -15,6 +16,26 @@ beforeAll(() => vi.stubEnv('TZ', 'Europe/Warsaw'))
 afterAll(() => vi.unstubAllEnvs())
 
 describe('local calendar dates', () => {
+  it('iterates inclusive local days through clock changes, leap days and year boundaries', () => {
+    expect([...localDates('2026-03-28', '2026-03-30')]).toEqual([
+      '2026-03-28',
+      '2026-03-29',
+      '2026-03-30',
+    ])
+    expect([...localDates('2026-10-24', '2026-10-26')]).toEqual([
+      '2026-10-24',
+      '2026-10-25',
+      '2026-10-26',
+    ])
+    expect([...localDates('2024-02-28', '2024-03-01')]).toEqual([
+      '2024-02-28',
+      '2024-02-29',
+      '2024-03-01',
+    ])
+    expect([...localDates('2025-12-31', '2026-01-01')]).toEqual(['2025-12-31', '2026-01-01'])
+    expect([...localDates('2026-01-02', '2026-01-01')]).toEqual([])
+  })
+
   it('uses local fields around midnight', () => {
     expect(localDateKey(new Date(2026, 0, 1, 0, 1))).toBe('2026-01-01')
     expect(parseLocalDate('2026-06-02').getHours()).toBe(0)

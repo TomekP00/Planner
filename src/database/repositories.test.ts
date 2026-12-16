@@ -5,6 +5,7 @@ import type { NewActivity } from '../domain/activities/models'
 import { scheduleOn } from '../domain/activities/scheduling'
 import { calculateStreak } from '../domain/streaks/streaks'
 import { db } from './db'
+import { editActivity, readEditableActivity } from './repositories/editor'
 import {
   archiveActivity,
   createActivity,
@@ -67,8 +68,33 @@ afterEach(async () => {
 afterAll(() => db.close())
 
 describe('database and activity management', () => {
+  it('keeps later events intact but excludes them after moving back a local day', async () => {
+    const goal = await createActivity({
+      type: 'weeklyGoal',
+      target: 2,
+      name: 'Walk',
+      startDate: monday,
+    })
+    const task = await createActivity(daily)
+    const reset = await createActivity(habit)
+    await markCompleted(goal.id, tuesday)
+    await markCompleted(goal.id, wednesday)
+    await markCompleted(task.id, wednesday)
+    await registerRelapse(reset.id, wednesday)
+    const past = await readDay(monday, tuesday)
+    expect(past.weeklyGoals[0]?.progress.count).toBe(1)
+    const future = await readDay(wednesday, tuesday)
+    expect(future.completed).toHaveLength(0)
+    expect(future.abstinence[0]?.relapsedOnDate).toBe(false)
+    expect(future.abstinence[0]?.streak.current).toBe(1)
+    const back = await readDay(wednesday, wednesday)
+    expect(back.weeklyGoals[0]?.progress.count).toBe(2)
+    expect(back.completed).toHaveLength(1)
+    expect(back.abstinence[0]?.relapsedOnDate).toBe(true)
+  })
+
   it('initializes version one with no seed data', async () => {
-    expect(db.name).toBe('DailyDB')
+    expect(db.name).toBe('DailyTestDB')
     expect(db.verno).toBe(1)
     expect(db.tables).toHaveLength(7)
     for (const table of db.tables) expect(await table.count()).toBe(0)
@@ -116,6 +142,7 @@ describe('database and activity management', () => {
     { name: 'Read', type: 'weeklyGoal', target: 1.5 },
     { name: 'Read', type: 'daily', categoryId: 'missing' },
     { name: 'Read', type: 'abstinence', trackStreak: true },
+    { name: 'Read', type: 'abstinence', startDate: '2026-01-12' },
   ])('rejects invalid input %j without a partial insert', async (input) => {
     await expect(createActivity(input as NewActivity)).rejects.toThrow()
     expect(await db.activities.count()).toBe(0)
@@ -184,6 +211,44 @@ describe('database and activity management', () => {
       longest: 2,
     })
     expect((await readDay('2026-01-15')).abstinence[0]?.streak.current).toBe(4)
+  })
+})
+
+describe('planner editing', () => {
+  it('updates the plan from today without rewriting a completed weekday', async () => {
+    const { id } = await createActivity({ ...daily, type: 'scheduled', weekdays: [1, 7] })
+    await markCompleted(id, monday)
+    await editActivity(id, { type: 'scheduled', name: 'Run', weekdays: [2] })
+    expect((await readDay(monday)).completed[0]?.id).toBe(id)
+    expect((await readDay(sunday)).progress.mandatory).toBe(0)
+    expect(await readEditableActivity(id)).toMatchObject({ name: 'Run', weekdays: [2] })
+    expect(await getActivity(id)).toMatchObject({ weekdays: [1, 7] })
+    await expect(editActivity(id, { type: 'daily', name: 'Other' })).rejects.toThrow()
+    expect(await db.scheduleVersions.count()).toBe(1)
+  })
+  it('reads and edits a queued target and rolls back a failed schedule write', async () => {
+    const input = { type: 'weeklyGoal', name: 'Run', target: 2 } as const
+    const { id } = await createActivity(input)
+    await editActivity(id, { ...input, target: 4 })
+    expect((await readDay(sunday)).weeklyGoals[0]?.progress.target).toBe(2)
+    expect(await readEditableActivity(id)).toMatchObject({ target: 4 })
+    vi.spyOn(db.scheduleVersions, 'put').mockRejectedValueOnce(new Error('storage full'))
+    await expect(editActivity(id, { ...input, name: 'Other', target: 6 })).rejects.toThrow(
+      'storage full',
+    )
+    expect(await readEditableActivity(id)).toMatchObject({ name: 'Run', target: 4 })
+    expect(await db.scheduleVersions.count()).toBe(1)
+    onJanuary(12)
+    await editActivity(id, { ...input, name: 'Gym', target: 4 })
+    expect(await db.scheduleVersions.count()).toBe(1)
+    expect((await readDay('2026-01-12')).weeklyGoals[0]?.progress.target).toBe(4)
+  })
+  it('returns the exact relapse date and caps future streak previews at today', async () => {
+    const { id } = await createActivity(habit)
+    await registerRelapse(id, tuesday)
+    expect((await readDay(tuesday)).abstinence[0]?.relapsedOnDate).toBe(true)
+    expect((await readDay(wednesday)).abstinence[0]?.relapsedOnDate).toBe(false)
+    expect((await readDay('2026-01-14', sunday)).abstinence[0]?.streak.current).toBe(5)
   })
 })
 

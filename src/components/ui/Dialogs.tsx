@@ -1,5 +1,7 @@
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
-import { X } from 'lucide-react'
+import { protectDialog } from '../../app/updateSafety'
+import { usePwa } from '../../app/pwa'
+import { ChevronLeft, X } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Button, IconButton } from './Buttons'
 import styles from './Dialogs.module.scss'
@@ -8,6 +10,8 @@ type DialogProps = {
   open: boolean
   title: string
   onClose: () => void
+  onBack?: () => void
+  busy?: boolean
 }
 
 type PanelProps = Omit<DialogProps, 'open'> & {
@@ -16,16 +20,53 @@ type PanelProps = Omit<DialogProps, 'open'> & {
   children: ReactNode
 }
 
-function Panel({ title, children, sheet = false, description, onClose }: PanelProps) {
+function Panel({ title, children, sheet = false, description, onClose, onBack, busy }: PanelProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  const content = useRef<HTMLDivElement>(null)
+  const previousTitle = useRef(title)
   const reduceMotion = useReducedMotion()
+  const { update } = usePwa()
 
   useLayoutEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
-    return () => dialog.close()
+    const release = protectDialog()
+    dialog.querySelector('button')?.focus({ preventScroll: true })
+    const viewport = window.visualViewport
+    function fitViewport() {
+      if (!viewport) return
+      if (viewport.scale !== 1) {
+        dialog.style.removeProperty('height')
+        dialog.style.removeProperty('top')
+        return
+      }
+      dialog.style.height = viewport.height + 'px'
+      dialog.style.top = viewport.offsetTop + 'px'
+      if (
+        dialog.contains(document.activeElement) &&
+        document.activeElement?.matches('input, textarea, select')
+      ) {
+        document.activeElement?.scrollIntoView?.({ block: 'nearest' })
+      }
+    }
+    fitViewport()
+    viewport?.addEventListener('resize', fitViewport)
+    viewport?.addEventListener('scroll', fitViewport)
+    return () => {
+      viewport?.removeEventListener('resize', fitViewport)
+      viewport?.removeEventListener('scroll', fitViewport)
+      release()
+      dialog.close()
+    }
   }, [])
+
+  useLayoutEffect(() => {
+    if (previousTitle.current === title) return
+    previousTitle.current = title
+    if (content.current) content.current.scrollTop = 0
+    ref.current?.querySelector('h2')?.focus({ preventScroll: true })
+  }, [title])
 
   return (
     <motion.dialog
@@ -40,10 +81,10 @@ function Panel({ title, children, sheet = false, description, onClose }: PanelPr
       transition={{ duration: reduceMotion ? 0 : 0.16 }}
       onCancel={(event) => {
         event.preventDefault()
-        onClose()
+        if (!busy) onClose()
       }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose()
+        if (!busy && event.target === event.currentTarget) onClose()
       }}
     >
       <motion.div
@@ -54,10 +95,20 @@ function Panel({ title, children, sheet = false, description, onClose }: PanelPr
         transition={{ duration: reduceMotion ? 0 : 0.22, ease: 'easeOut' }}
       >
         <header className={styles.header}>
-          <h2 id={titleId}>{title}</h2>
-          {sheet && <IconButton label="Zamknij" icon={X} onClick={onClose} />}
+          {onBack && (
+            <IconButton label="Wstecz" icon={ChevronLeft} onClick={onBack} disabled={busy} />
+          )}
+          <h2 id={titleId} tabIndex={-1}>
+            {title}
+          </h2>
+          {sheet && <IconButton label="Zamknij" icon={X} onClick={onClose} disabled={busy} />}
         </header>
-        <div className={styles.content}>
+        <div ref={content} className={styles.content}>
+          {update === 'available' && (
+            <p className={styles.deferred} role="status">
+              Aktualizacja poczeka na zakończenie pracy i zamknięcie okna.
+            </p>
+          )}
           {description && <p id={`${titleId}-description`}>{description}</p>}
           {children}
         </div>
@@ -96,10 +147,10 @@ export function ConfirmDialog({
       {open && (
         <Panel {...props} description={description}>
           <div className={styles.actions}>
-            <Button variant="secondary" onClick={props.onClose}>
+            <Button variant="secondary" onClick={props.onClose} disabled={props.busy}>
               Anuluj
             </Button>
-            <Button variant="danger" onClick={onConfirm}>
+            <Button variant="danger" onClick={onConfirm} disabled={props.busy}>
               {confirmLabel}
             </Button>
           </div>

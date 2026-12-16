@@ -2,14 +2,14 @@ import { expect, test } from '@playwright/test'
 
 const screens = [
   ['/', 'Dzisiaj', 'Mój dzień.'],
-  ['/calendar', 'Kalendarz'],
-  ['/statistics', 'Statystyki'],
-  ['/settings', 'Ustawienia'],
+  ['/calendar', 'Kalendarz', 'Kalendarz.'],
+  ['/statistics', 'Statystyki', 'Statystyki.'],
+  ['/settings', 'Ustawienia', 'Ustawienia.'],
 ] as const
 
 test('supports deep links and bottom navigation', async ({ page }) => {
   await page.goto('/settings')
-  await expect(page.getByRole('heading', { name: 'Ustawienia' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Ustawienia.' })).toBeVisible()
   const navigation = page.getByRole('navigation', { name: 'Nawigacja główna' })
 
   for (const [path, name, heading = name] of screens) {

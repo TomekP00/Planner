@@ -1,16 +1,53 @@
 <!doctype html>
-<html lang="pl">
+<html lang="pl-PL">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#F7F8F3" />
     <meta name="description" content="Daily. Osobisty planer dnia i nawyków." />
-    <link rel="icon" type="image/png" href="/icon-192.png" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Daily." />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <title>Daily.</title>
+    <style>
+      html {
+        background: #f7f8f3;
+        color: #26392c;
+        font-family: system-ui, sans-serif;
+      }
+      html[data-theme='dark'] {
+        background: #141c18;
+        color: #f0f5eb;
+      }
+      #startup {
+        padding: calc(1.5rem + env(safe-area-inset-top, 0px)) 1.25rem;
+        max-width: 42rem;
+        margin: auto;
+      }
+      #startup a {
+        color: inherit;
+      }
+    </style>
+    <script src="/startup.js"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="startup">
+        <span id="loading" role="status">Wczytywanie planera…</span>
+        <div id="startup-error" role="alert" hidden>
+          <strong>Nie udało się wczytać Daily.</strong>
+          <p>
+            Połącz się z internetem i <a href="">spróbuj ponownie</a>. Nie usuwaj danych witryny.
+          </p>
+        </div>
+      </div>
+      <noscript>Włącz JavaScript, aby korzystać z Daily.</noscript>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

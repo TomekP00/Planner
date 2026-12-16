@@ -5,8 +5,19 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 export default defineConfig(
-  globalIgnores(['dist/', 'coverage/', 'playwright-report/', 'test-results/', 'blob-report/']),
+  globalIgnores([
+    '.wrangler/',
+    'dist/',
+    'coverage/',
+    'playwright-report/',
+    'test-results/',
+    'blob-report/',
+  ]),
   js.configs.recommended,
+  {
+    files: ['public/startup.js'],
+    languageOptions: { globals: globals.browser },
+  },
   {
     files: ['**/*.{ts,tsx}'],
     extends: [tseslint.configs.recommended],

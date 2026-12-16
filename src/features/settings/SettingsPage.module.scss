@@ -1,9 +1,119 @@
-.appearance {
+.sections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+.rows {
+  padding-block: 0;
+}
+.row {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-
-  svg {
-    color: var(--primary);
+  width: 100%;
+  min-height: 3.5rem;
+  text-align: left;
+  padding-block: var(--space-2);
+  font-weight: var(--medium);
+  line-height: var(--leading-label);
+  & + & {
+    border-top: 1px solid var(--border);
+  }
+  > svg {
+    color: var(--text-secondary);
+  }
+  small {
+    display: block;
+    font-weight: var(--regular);
+    font-size: var(--text-caption);
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+  &:focus-visible {
+    outline-offset: -2px;
+    border-radius: var(--radius-sm);
+  }
+  &[data-danger] {
+    color: var(--danger-strong);
+    .icon {
+      background: var(--calendar-missed);
+      color: var(--danger-strong);
+    }
+  }
+}
+.label {
+  margin-right: auto;
+  min-width: 0;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-sm);
+  color: var(--primary-hover);
+  background: var(--accent-surface);
+}
+.value {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.safety {
+  margin-top: var(--space-3);
+  display: flex;
+  gap: var(--space-2);
+  background: var(--accent-surface);
+  color: var(--progress-copy);
+  padding: var(--space-3) var(--space-4);
+  box-shadow: none;
+  font-size: var(--text-caption);
+  strong {
+    display: block;
+    color: var(--text);
+    margin-bottom: var(--space-1);
+    font-weight: var(--semibold);
+  }
+}
+.install {
+  display: grid;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  strong {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--primary-hover);
+  }
+  ol {
+    list-style: decimal;
+    padding-left: var(--space-5);
+  }
+  li + li {
+    margin-top: var(--space-1);
+  }
+  p {
+    color: var(--text-secondary);
+  }
+}
+.info {
+  button {
+    margin-top: var(--space-3);
+    font-size: var(--text-sm);
+  }
+  padding-top: 0;
+  .value {
+    margin-left: auto;
+  }
+  p {
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+  }
+}
+@media (hover: hover) {
+  button.row:hover .label {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 }

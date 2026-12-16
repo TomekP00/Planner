@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { begin, button, daily, save } from './activities'
 
 const viewports = [
   { width: 320, height: 568 },
@@ -13,6 +14,25 @@ test('keeps content and controls reachable at each target width in both themes',
   page,
 }) => {
   await page.goto('/')
+  const sheet = await begin(page, 'daily', 'PlanCzytaniaNaNajbliższyTydzień'.repeat(2))
+  await sheet.locator('summary').click()
+  await sheet.getByRole('textbox', { name: 'Opis' }).fill('Opis aktywności. '.repeat(60))
+  await button(page, 'Książka').click()
+  await sheet.getByRole('switch').check()
+  await save(page)
+  await daily(page, 'Pływanie')
+  await daily(page, 'Języki')
+  await page.getByRole('checkbox', { name: 'Języki' }).click()
+  await expect(page.getByText('33%')).toBeVisible()
+  await begin(page, 'weeklyGoal', 'Siłownia i długi trening na świeżym powietrzu')
+  await sheet.getByRole('switch').check()
+  await save(page)
+  await begin(page, 'weeklyGoal', 'Spacer')
+  await save(page)
+  await begin(page, 'abstinence', 'Bez kawy')
+  await save(page)
+  await page.reload()
+  await expect(page.getByText('33%')).toBeVisible()
 
   for (const theme of ['light', 'dark']) {
     if (theme === 'dark') {
@@ -22,6 +42,7 @@ test('keeps content and controls reachable at each target width in both themes',
     }
 
     await expect(page.getByRole('heading', { name: 'Mój dzień.' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Bez kawy' })).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
     for (const viewport of viewports) {
       await page.setViewportSize(viewport)

@@ -16,13 +16,11 @@ html {
   line-height: var(--leading-body);
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
-  overscroll-behavior: none;
   scroll-padding-block: var(--space-4) calc(var(--nav-offset) + var(--fab-size) + var(--space-8));
 }
 
 body {
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: var(--viewport-height);
   background: var(--background);
   overflow-x: clip;
   overflow-wrap: anywhere;

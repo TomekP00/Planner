@@ -1,0 +1,103 @@
+.form,
+.options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  font-size: var(--text-sm);
+
+  label,
+  label > span {
+    min-width: 0;
+  }
+
+  p {
+    margin-top: var(--space-2);
+  }
+
+  summary {
+    color: var(--primary-hover);
+    font-weight: var(--semibold);
+    min-height: var(--touch-size);
+    padding-block: var(--space-3);
+    cursor: pointer;
+  }
+}
+
+.label {
+  font-weight: var(--semibold);
+  display: block;
+  margin-bottom: var(--space-2);
+}
+
+.icons,
+.weekdays {
+  display: grid;
+  gap: var(--space-1);
+  grid-template-columns: repeat(auto-fit, minmax(var(--touch-size), 1fr));
+  button {
+    background: var(--background);
+    color: var(--text-secondary);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-caption);
+    font-weight: var(--semibold);
+
+    &[aria-pressed='true'] {
+      color: var(--on-primary);
+      background: var(--primary);
+    }
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+}
+
+.weekdays {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  @media (max-width: 23rem) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.icons {
+  grid-template-columns: repeat(auto-fill, minmax(var(--touch-size), 1fr));
+  button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    svg + svg {
+      position: absolute;
+      right: 2px;
+      bottom: 2px;
+    }
+  }
+}
+
+.stepper {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--background);
+  padding: var(--space-1);
+  text-align: center;
+  border-radius: var(--radius-md);
+  button {
+    color: var(--primary-hover);
+    background: var(--surface);
+  }
+}
+
+.footer {
+  position: sticky;
+  bottom: calc(-1 * var(--space-1));
+  z-index: 1;
+  background: var(--surface);
+  padding-block: var(--space-2) var(--space-1);
+  button {
+    width: 100%;
+    font-size: var(--text-base);
+  }
+  [role='alert'] {
+    color: var(--danger-strong);
+    margin-bottom: var(--space-2);
+  }
+}

@@ -1,8 +1,22 @@
 import { CalendarDays, ChartNoAxesColumn, House, Settings } from 'lucide-react'
-import { CalendarPage } from '../../features/calendar/CalendarPage'
+import { lazy } from 'react'
 import { TodayPage } from '../../features/planner/TodayPage'
-import { SettingsPage } from '../../features/settings/SettingsPage'
-import { StatisticsPage } from '../../features/statistics/StatisticsPage'
+
+const CalendarPage = lazy(() =>
+  import('../../features/calendar/CalendarPage').then((module) => ({
+    default: module.CalendarPage,
+  })),
+)
+const StatisticsPage = lazy(() =>
+  import('../../features/statistics/StatisticsPage').then((module) => ({
+    default: module.StatisticsPage,
+  })),
+)
+const SettingsPage = lazy(() =>
+  import('../../features/settings/SettingsPage').then((module) => ({
+    default: module.SettingsPage,
+  })),
+)
 
 export const routes = [
   { path: '/', label: 'Dzisiaj', Icon: House, Page: TodayPage },

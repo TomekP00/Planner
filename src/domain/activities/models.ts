@@ -3,7 +3,7 @@ import type { LocalDate, Weekday } from '../../utils/localDate'
 export type MandatorySchedule =
   { type: 'daily' } | { type: 'scheduled'; weekdays: readonly Weekday[] }
 
-export type WeeklySchedule = { type: 'weeklyGoal'; target: number }
+type WeeklySchedule = { type: 'weeklyGoal'; target: number }
 export type PositiveSchedule = MandatorySchedule | WeeklySchedule
 export type Schedule = PositiveSchedule | { type: 'abstinence' }
 

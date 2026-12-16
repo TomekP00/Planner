@@ -5,7 +5,7 @@ import { db } from '../database/db'
 import { createActivity } from '../database/repositories/activities'
 import { createCategory } from '../database/repositories/categories'
 import { markCompleted, removeCompletion } from '../database/repositories/history'
-import { useActivities, useActivityStreak, useCategories, useDayView } from './usePlanner'
+import { useActivityStreak, useCategories, useDayView } from './usePlanner'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -25,15 +25,13 @@ it('reacts to database changes without a second copy of planner state', async ()
   })
 
   const hook = renderHook(() => ({
-    day: useDayView(date),
+    day: useDayView(date, date),
     streak: useActivityStreak(id, date),
-    active: useActivities(),
     categories: useCategories(),
   }))
   await waitFor(() => {
     expect(hook.result.current.day?.pending).toHaveLength(1)
     expect(hook.result.current.streak?.current).toBe(0)
-    expect(hook.result.current.active?.[0]?.id).toBe(id)
     expect(hook.result.current.categories).toEqual([category])
   })
 

@@ -1,3 +1,13 @@
+.today {
+  color: var(--primary-hover);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  border-radius: var(--radius-full);
+  padding-inline: var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: var(--semibold);
+}
+
 .calendar {
   display: grid;
   place-items: center;
@@ -90,6 +100,8 @@
 }
 
 .info {
+  min-height: 5.75rem;
+  align-content: center;
   width: min(54%, 21rem);
   display: grid;
   gap: var(--space-1);

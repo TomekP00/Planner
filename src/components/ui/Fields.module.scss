@@ -13,7 +13,7 @@
     background-color: var(--surface);
     border: 1px solid var(--control);
     border-radius: var(--radius-sm);
-    font-size: var(--text-base);
+    font-size: max(16px, var(--text-base));
     font-weight: var(--regular);
 
     &::placeholder {

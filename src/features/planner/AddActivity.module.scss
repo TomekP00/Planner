@@ -1,3 +1,11 @@
+.description {
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+  max-height: 25dvh;
+  overflow-y: auto;
+  margin-bottom: var(--space-2);
+}
+
 .option {
   display: flex;
   align-items: center;
@@ -21,7 +29,7 @@
     margin-bottom: var(--space-1);
   }
 
-  > svg {
+  > svg:last-child {
     margin-left: auto;
   }
 

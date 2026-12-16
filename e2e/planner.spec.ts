@@ -1,4 +1,24 @@
 import { expect, test } from '@playwright/test'
+import { daily } from './activities'
+
+test('retries a failed database open in place and retains stored activities', async ({ page }) => {
+  await page.goto('/')
+  await daily(page, 'Gimnastyka')
+  await page.addInitScript(() => {
+    const open = IDBFactory.prototype.open
+    IDBFactory.prototype.open = function (...args) {
+      if (args[0] === 'DailyTestDB') {
+        IDBFactory.prototype.open = open
+        throw new DOMException('Unavailable', 'SecurityError')
+      }
+      return open.apply(this, args)
+    }
+  })
+  await page.reload()
+  await expect(page.getByRole('alert')).toContainText('Nie udało się odczytać planu.')
+  await page.getByRole('button', { name: 'Spróbuj ponownie' }).click()
+  await expect(page.getByRole('checkbox', { name: 'Gimnastyka' })).toBeVisible()
+})
 
 test('switches appearance in place and preserves it across history and reload', async ({
   page,
@@ -20,37 +40,6 @@ test('switches appearance in place and preserves it across history and reload', 
   await expect(toggle).toBeChecked()
   await toggle.uncheck()
   await expect(root).toHaveAttribute('data-theme', 'light')
-})
-
-test('updates the fixture UI without saving progress', async ({ page }) => {
-  await page.goto('/')
-  const task = page.getByRole('checkbox', { name: 'Przeczytać 10 stron' })
-  await task.focus()
-  await page.keyboard.press('Space')
-  await expect(page.getByText('60%')).toBeVisible()
-  await expect(task).toBeChecked()
-  await page.getByRole('button', { name: /Siłownia/ }).click()
-  await expect(page.getByText('3/4')).toBeVisible()
-  await expect(page.getByText('60%')).toBeVisible()
-  const reset = page.getByRole('button', { name: /Zresetuj serię/ })
-  await reset.click()
-  const dialog = page.getByRole('alertdialog')
-  await dialog.getByRole('button', { name: 'Anuluj' }).click()
-  await expect(dialog).toHaveCount(0)
-  await expect(page.getByText('18 dni')).toBeVisible()
-  await reset.click()
-  await dialog.getByRole('button', { name: 'Zresetuj' }).click()
-  await expect(dialog).toHaveCount(0)
-  await expect(page.getByText('0 dni', { exact: true })).toBeVisible()
-  await expect(page.getByText('Rekord 24 dni')).toBeVisible()
-  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([])
-  await page.reload()
-  await expect(task).not.toBeChecked()
-  await expect(page.getByText('40%')).toBeVisible()
-  await expect(page.getByText('2/4')).toBeVisible()
-  await expect(page.getByText('18 dni')).toBeVisible()
-  const databases = await page.evaluate(() => indexedDB.databases())
-  expect(databases.map(({ name }) => name)).not.toContain('DailyDB')
 })
 
 test('manages focus, Escape, backdrop and scroll locking in the add sheet', async ({ page }) => {
@@ -77,7 +66,9 @@ test('manages focus, Escape, backdrop and scroll locking in the add sheet', asyn
   await expect(sheet).toHaveCount(0)
   await add.click()
   await sheet.getByRole('button', { name: /Postanowienie/ }).click()
-  await expect(sheet).toHaveCount(0)
+  await expect(page.getByLabel('Data rozpoczęcia')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(add).toBeFocused()
 })
 
@@ -91,6 +82,12 @@ test('fits a short viewport with reduced motion and scrollable options', async (
   const sheet = page.getByRole('dialog')
   await expect(sheet).toHaveCSS('opacity', '1')
   await sheet.getByRole('button', { name: /Postanowienie/ }).click()
-  await expect(sheet).toHaveCount(0)
+  await sheet.getByLabel('Nazwa').fill('Nowy cel')
+  await sheet.locator('summary').click()
+  await sheet.getByLabel('Opis', { exact: true }).fill('Przykładowy opis')
+  await sheet.getByRole('button', { name: 'Książka' }).click()
+  await expect(sheet.getByRole('button', { name: 'Dodaj aktywność' })).toBeInViewport()
+  await sheet.getByRole('button', { name: 'Dodaj aktywność' }).click()
+  await expect(page.getByRole('heading', { name: 'Nowy cel' })).toBeVisible()
   await expect(add).toBeFocused()
 })

@@ -15,10 +15,11 @@ import {
   type LocalDate,
 } from '../../utils/localDate'
 import { db } from '../db'
+import { write } from './writes'
 import { requireActivity } from './activities'
 
 export function updateSchedule(activityId: string, input: PositiveSchedule, effective?: LocalDate) {
-  return db.transaction('rw', db.activities, db.scheduleVersions, async () => {
+  return write([db.activities, db.scheduleVersions], async () => {
     const activity = await requireActivity(activityId)
     const schedule = validateSchedule(input)
     const weekly = activity.type === 'weeklyGoal'
@@ -59,7 +60,7 @@ export function setOccurrenceException(
   date: LocalDate,
   change: OccurrenceChange,
 ) {
-  return db.transaction('rw', db.activities, db.occurrenceExceptions, async () => {
+  return write([db.activities, db.occurrenceExceptions], async () => {
     parseLocalDate(date)
     const activity = await requireActivity(activityId)
     if (!isMandatory(activity) || !isActiveOn(activity, date)) {
@@ -78,7 +79,7 @@ export function setOccurrenceException(
 }
 
 export function removeOccurrenceException(activityId: string, date: LocalDate) {
-  return db.transaction('rw', db.activities, db.occurrenceExceptions, async () => {
+  return write([db.activities, db.occurrenceExceptions], async () => {
     parseLocalDate(date)
     await requireActivity(activityId)
     await db.occurrenceExceptions.where('[activityId+date]').equals([activityId, date]).delete()

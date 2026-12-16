@@ -8,6 +8,13 @@ import type {
   ScheduleVersion,
   Settings,
 } from '../domain/activities/models'
+import { databaseSchemaVersion } from './schema'
+
+let pending = 0
+
+export function hasPendingTransactions() {
+  return pending > 0
+}
 
 class DailyDatabase extends Dexie {
   declare activities: EntityTable<Activity, 'id'>
@@ -19,8 +26,29 @@ class DailyDatabase extends Dexie {
   declare settings: EntityTable<Settings, 'id'>
 
   constructor() {
-    super('DailyDB')
-    this.version(1).stores({
+    const testing = import.meta.env.MODE === 'test' || import.meta.env.MODE === 'e2e'
+    super(testing ? 'DailyTestDB' : 'DailyDB')
+    // Include implicit live-query reads as well as explicit repository transactions.
+    this.use({
+      stack: 'dbcore',
+      name: 'PendingTransactions',
+      create: (core) => ({
+        ...core,
+        transaction(stores, mode, options) {
+          const transaction = core.transaction(stores, mode, options)
+          if (transaction instanceof IDBTransaction) {
+            pending++
+            const finish = () => {
+              pending--
+            }
+            transaction.addEventListener('complete', finish, { once: true })
+            transaction.addEventListener('abort', finish, { once: true })
+          }
+          return transaction
+        },
+      }),
+    })
+    this.version(databaseSchemaVersion).stores({
       activities: 'id, sortOrder, categoryId, archivedOn',
       categories: 'id, sortOrder',
       completions: 'id, &[activityId+date], activityId, date',
