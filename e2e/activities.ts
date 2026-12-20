@@ -7,6 +7,14 @@ export const types = {
   abstinence: /Postanowienie/,
 }
 
+// After a fixed-clock reload Playwright keeps performance.now() running while
+// the browser restarts its animation timeline. Avoid scheduling animations
+// seconds in the future in these date tests. Motion tests use the real clock.
+export async function reloadWithFixedTime(page: Page) {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.reload()
+}
+
 export async function begin(page: Page, type: keyof typeof types, name: string) {
   await page.getByRole('button', { name: 'Dodaj nową aktywność' }).click()
   const sheet = page.getByRole('dialog')

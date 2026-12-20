@@ -40,7 +40,7 @@ export default function CompletionTrend({ trend: { bars, unit } }: { trend: Tren
   const active = data[index]!
   return (
     <figure aria-label="Wykonane zadania w kolejnych przedziałach">
-      <div className={styles.plot}>
+      <div className={styles.plot} data-no-swipe="">
         <div aria-hidden="true" className={styles.graph}>
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
             <BarChart

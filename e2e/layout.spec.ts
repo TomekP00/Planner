@@ -41,7 +41,8 @@ test('keeps content and controls reachable at each target width in both themes',
       await page.getByRole('link', { name: 'Dzisiaj' }).click()
     }
 
-    await expect(page.getByRole('heading', { name: 'Mój dzień.' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Mój dzień' })).toBeVisible()
+    await expect(page.locator('h1')).toHaveCount(1)
     await expect(page.getByRole('heading', { name: 'Bez kawy' })).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
     for (const viewport of viewports) {

@@ -32,7 +32,7 @@ test('switches appearance in place and preserves it across history and reload', 
   await expect(root).toHaveAttribute('data-theme', 'dark')
   await expect(page).toHaveURL('/settings')
   await page.goBack()
-  await expect(page.getByRole('heading', { name: 'Mój dzień.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Mój dzień' })).toBeVisible()
   await expect(root).toHaveAttribute('data-theme', 'dark')
   await page.goForward()
   await expect(toggle).toBeChecked()

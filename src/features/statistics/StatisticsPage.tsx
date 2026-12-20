@@ -52,7 +52,7 @@ export function StatisticsPage() {
   return (
     <>
       <PageHeader
-        title="Statystyki."
+        title="Statystyki"
         action={<TodayButton onClick={() => setAnchor(undefined)} />}
       />
       <PeriodSwitcher

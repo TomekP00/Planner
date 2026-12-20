@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { begin, button, daily, save } from './activities'
+import { begin, button, daily, day, save } from './activities'
 
 function dates(page: Page) {
   return page.getByRole('group', { name: 'Dni kalendarza' })
@@ -11,7 +11,7 @@ function calendar(page: Page) {
   return page.getByRole('link', { name: 'Kalendarz', exact: true }).click()
 }
 async function selected(page: Page, date: string) {
-  await expect(page.locator('time')).toHaveAttribute('datetime', date)
+  await expect(page.locator('h2 time')).toHaveAttribute('datetime', date)
   await expect(dates(page)).toHaveAttribute('aria-busy', 'false')
 }
 function january(day: number) {
@@ -24,7 +24,7 @@ test('navigates months, adjacent days and cross-year weeks by touch targets and 
   await page.clock.setFixedTime(new Date(2026, 11, 31, 12))
   await page.goto('/calendar')
   await selected(page, '2026-12-31')
-  await expect(page.getByRole('heading', { name: 'Kalendarz.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Kalendarz' })).toBeVisible()
   await expect(page.locator('[data-floating-action]')).toHaveCount(0)
   await expect(page.getByText('Dodaj pierwszą aktywność', { exact: false })).toBeVisible()
   await expect(button(page, 'Miesiąc')).toHaveAttribute('aria-pressed', 'true')
@@ -59,7 +59,28 @@ test('navigates months, adjacent days and cross-year weeks by touch targets and 
   await button(page, 'Następny miesiąc').click()
   await selected(page, '2026-12-27')
   await button(page, 'Dzisiaj').click()
-  await selected(page, '2026-12-31')
+  await expect(page).toHaveURL('/')
+  await expect(page.locator('header time')).toHaveAttribute('datetime', '2026-12-31')
+})
+
+test('returns from Calendar to the actual local day after viewing an earlier plan', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(january(7))
+  await page.goto('/')
+  await daily(page, 'Tylko od dzisiaj')
+  await day(page, 0).click()
+  await expect(page.locator('h1')).toHaveText('Miniony dzień')
+  await expect(page.getByRole('checkbox')).toHaveCount(0)
+  await calendar(page)
+  await cell(page, ' 6 stycznia').click()
+  await selected(page, '2026-01-06')
+  await button(page, 'Dzisiaj').click()
+  await expect(page).toHaveURL('/')
+  await expect(page.locator('nav [aria-current="page"]')).toHaveText('Dzisiaj')
+  await expect(page.locator('header time')).toHaveAttribute('datetime', '2026-01-07')
+  await expect(day(page, 2)).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('checkbox', { name: 'Tylko od dzisiaj' })).toBeVisible()
 })
 
 test('edits history in place, skips and restores a day, and keeps Today and Calendar consistent', async ({
@@ -108,7 +129,7 @@ test('edits history in place, skips and restores a day, and keeps Today and Cale
   await expect(page.getByText('Zaplanowane zadania: 2')).toBeVisible()
   await expect(page.getByRole('progressbar', { name: 'Postęp dnia' })).toHaveCount(0)
   await expect(water).toBeDisabled()
-  await button(page, 'Dzisiaj').click()
+  await seventh.click()
   await water.click()
   await expect(seventh).toHaveAttribute('data-status', 'half')
   await page.getByRole('link', { name: 'Dzisiaj' }).click()
@@ -165,7 +186,7 @@ test('corrects individual dates in the selected week using its historical target
   await expect(page.getByText('6 stycznia · bez wykonania')).toBeVisible()
   await expect(page.getByText('2/2')).toBeVisible()
   await expect(cell(page, ' 6 stycznia')).toHaveAttribute('data-status', 'neutral')
-  await button(page, 'Dzisiaj').click()
+  await cell(page, ' 14 stycznia').click()
   await expect(page.getByText('1/3')).toBeVisible()
   await page.getByRole('link', { name: 'Dzisiaj' }).click()
   await expect(page.getByText('1/3')).toBeVisible()
@@ -202,7 +223,7 @@ test('shows only historical streaks through the date and confirms corrections to
   await expect(page.getByText('Zaplanowane', { exact: true })).toBeVisible()
   await expect(page.getByText(/dni ·/)).toHaveCount(0)
   await expect(page.getByRole('button', { name: /reset.*Bez kawy/i })).toHaveCount(0)
-  await button(page, 'Dzisiaj').click()
+  await cell(page, ' 7 stycznia').click()
   await expect(page.getByText('0 dni · Reset serii')).toBeVisible()
 })
 

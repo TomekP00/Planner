@@ -20,10 +20,10 @@ function renderAt(path: string) {
 
 describe('Daily routes', () => {
   it.each([
-    ['/', 'Dzisiaj', 'Mój dzień.'],
-    ['/calendar', 'Kalendarz', 'Kalendarz.'],
-    ['/statistics', 'Statystyki', 'Statystyki.'],
-    ['/settings', 'Ustawienia', 'Ustawienia.'],
+    ['/', 'Dzisiaj', 'Mój dzień'],
+    ['/calendar', 'Kalendarz', 'Kalendarz'],
+    ['/statistics', 'Statystyki', 'Statystyki'],
+    ['/settings', 'Ustawienia', 'Ustawienia'],
   ])('renders %s with the correct heading and current link', async (path, label, title) => {
     renderAt(path)
 
@@ -34,7 +34,7 @@ describe('Daily routes', () => {
   it('redirects unknown paths to Today', async () => {
     renderAt('/unknown')
 
-    expect(await screen.findByRole('heading', { name: 'Mój dzień.' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Mój dzień' })).toBeVisible()
     expect(screen.getByRole('link', { current: 'page' })).toHaveAttribute('href', '/')
   })
 })

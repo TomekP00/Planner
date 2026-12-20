@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { begin, button, daily, day, save } from './activities'
+import { begin, button, reloadWithFixedTime, daily, day, save } from './activities'
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 0, 7, 12))
@@ -44,7 +44,7 @@ test('starts empty and persists creation, category, edits, completions and archi
   await expect(page.getByText('100%')).toBeVisible()
   await expect(page.getByText('Wszystkie zadania wykonane.')).toBeVisible()
   await expect(page.getByRole('img', { name: 'Seria: 1 dzień' })).toBeVisible()
-  await page.reload()
+  await reloadWithFixedTime(page)
   await expect(checkbox).toBeChecked()
   await button(page, 'Opcje: Czytanie').click()
   await button(page, 'Edytuj aktywność').click()
@@ -59,7 +59,7 @@ test('starts empty and persists creation, category, edits, completions and archi
   await expect(checkbox).toBeChecked()
   await checkbox.click()
   await expect(page.getByText('0%', { exact: true })).toBeVisible()
-  await page.reload()
+  await reloadWithFixedTime(page)
   await expect(checkbox).not.toBeChecked()
   await button(page, 'Opcje: Książka').click()
   await button(page, 'Zarchiwizuj').click()
@@ -69,7 +69,7 @@ test('starts empty and persists creation, category, edits, completions and archi
   await button(page, 'Zarchiwizuj').click()
   await page.getByRole('alertdialog').getByText('Zarchiwizuj', { exact: true }).click()
   await expect(page.getByText('Zaplanuj swój pierwszy dzień.')).toBeVisible()
-  await page.reload()
+  await reloadWithFixedTime(page)
   await expect(page.getByText('Zaplanuj swój pierwszy dzień.')).toBeVisible()
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([])
 })
@@ -96,10 +96,10 @@ test('validates weekdays, skips just one occurrence and preserves history on sch
   await button(page, 'Opcje: Spacer').click()
   await button(page, 'Pomiń tylko ten dzień').click()
   await expect(page.getByText('0%', { exact: true })).toBeVisible()
-  await page.reload()
+  await reloadWithFixedTime(page)
   await expect(button(page, 'Przywróć: Spacer')).toBeVisible()
   await day(page, 3).click()
-  await expect(page.getByRole('heading', { name: 'Plan dnia.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Plan dnia' })).toBeVisible()
   await expect(task).toBeDisabled()
   await expect(task).not.toBeChecked()
   await day(page, 4).click()
@@ -170,10 +170,10 @@ test('limits weekly goals to one per date, corrects the week and queues a new ta
   await button(page, 'Edytuj aktywność').click()
   await button(page, 'Zwiększ cel').click()
   await save(page)
-  await page.reload()
+  await reloadWithFixedTime(page)
   await expect(page.getByText('0/1')).toBeVisible()
   await page.clock.setFixedTime(new Date(2026, 0, 12, 12))
-  await page.reload()
+  await reloadWithFixedTime(page)
   await expect(page.getByText('0/2')).toBeVisible()
 })
 
@@ -197,7 +197,7 @@ test('validates start date and confirms, cancels and undoes dated relapses', asy
   await expect(page.getByRole('alertdialog')).toHaveCount(0)
   await expect(page.getByText('0 dni', { exact: true })).toBeVisible()
   await expect(reset).toBeDisabled()
-  await page.reload()
+  await reloadWithFixedTime(page)
   await expect(page.getByText('0 dni', { exact: true })).toBeVisible()
   await expect(page.getByText('Rekord 5 dni')).toBeVisible()
   await day(page, 0).click()

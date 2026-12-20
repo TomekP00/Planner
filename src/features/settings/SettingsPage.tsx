@@ -1,3 +1,4 @@
+import { AnimatePresence } from 'motion/react'
 import { useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
@@ -74,7 +75,7 @@ function Row({
 export function SettingsPage() {
   return (
     <>
-      <PageHeader title="Ustawienia." />
+      <PageHeader title="Ustawienia" />
       <PlannerBoundary>
         <SettingsContent />
       </PlannerBoundary>
@@ -204,25 +205,39 @@ function SettingsContent() {
               />
             </Card>
           </section>
-          {panel === 'storage' && (
-            <StorageSheet onClose={close} counts={data.counts} exported={exported} />
-          )}
-          {(panel === 'active' || panel === 'archived' || panel === 'categories') && (
-            <ManagementSheet manager={panel} data={data} today={today} onClose={close} />
-          )}
-          {(panel === 'export' || panel === 'import' || panel === 'reset') && (
-            <TransferSheet
-              mode={panel}
-              hasData={data.hasData}
-              onClose={close}
-              onExport={setExported}
-              onDone={(message, error) => {
-                if (panel === 'reset') setExported(lastExport())
-                close()
-                notify({ message, error })
-              }}
-            />
-          )}
+          <AnimatePresence>
+            {panel === 'storage' && (
+              <StorageSheet
+                key="storage"
+                onClose={close}
+                counts={data.counts}
+                exported={exported}
+              />
+            )}
+            {(panel === 'active' || panel === 'archived' || panel === 'categories') && (
+              <ManagementSheet
+                key={panel}
+                manager={panel}
+                data={data}
+                today={today}
+                onClose={close}
+              />
+            )}
+            {(panel === 'export' || panel === 'import' || panel === 'reset') && (
+              <TransferSheet
+                key={panel}
+                mode={panel}
+                hasData={data.hasData}
+                onClose={close}
+                onExport={setExported}
+                onDone={(message, error) => {
+                  if (panel === 'reset') setExported(lastExport())
+                  close()
+                  notify({ message, error })
+                }}
+              />
+            )}
+          </AnimatePresence>
         </>
       )}
       <PlannerNotice notice={notice} />

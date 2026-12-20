@@ -89,7 +89,7 @@ export const Heatmap = memo(function Heatmap({
               <span key={name}>{name}</span>
             ))}
           </div>
-          <div ref={grid} className={styles.scroll}>
+          <div ref={grid} className={styles.scroll} data-no-swipe="">
             <div
               className={styles.grid}
               style={{ gridTemplateColumns: 'repeat(' + weeks + ',minmax(0,1fr))' }}

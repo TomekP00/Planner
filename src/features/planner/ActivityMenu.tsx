@@ -49,7 +49,7 @@ export function ActivityMenu({ menu, date, busy, changeMenu, onEdit, run, skip }
     )
 
   return (
-    <BottomSheet open busy={busy} title={name} onClose={close}>
+    <BottomSheet busy={busy} title={name} onClose={close}>
       {activity.description && <p className={styles.description}>{activity.description}</p>}
       {!activity.archivedOn && (
         <button

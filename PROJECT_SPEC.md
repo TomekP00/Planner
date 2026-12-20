@@ -34,6 +34,11 @@ The primary target device is an iPhone 16 Pro, but the application should also w
 
 There is no separate habits screen.
 
+The bottom tabs and horizontal swipes follow this order without wrapping.
+Swipes leave screen edges, zoom, vertical scrolling, dialogs, drag handles,
+active sorting and interactive charts and maps to their existing controls.
+Only page content slides between routes. Reduced motion skips transitions.
+
 ## Today screen
 
 - Current date.
@@ -132,11 +137,13 @@ Do not require the user to select a specific due date when creating an activity.
 
 ## Calendar
 
-The Polish **Kalendarz.** screen opens on today in month view. It covers
+The Polish **Kalendarz** screen opens on today in month view. It covers
 activity history and planned dates. Create activities on Today or in Settings. Sort them on Today.
 
 ### Navigation and day indicators
 
+- **Dzisiaj** opens Today with the current local date, including after
+  viewing a previous day in the planner.
 - Weeks run Monday through Sunday. Months contain four to six full weeks
   with selectable adjacent dates. Moving a month keeps the day number when
   possible and clamps to the last valid day otherwise. Moving a week keeps
@@ -175,7 +182,7 @@ activity history and planned dates. Create activities on Today or in Settings. S
 
 ## Statistics
 
-The Polish **Statystyki.** screen reads local activity history. Its default
+The Polish **Statystyki** screen reads local activity history. Its default
 period is the current month. Each period uses inclusive local dates and ends
 no later than today.
 
@@ -247,7 +254,7 @@ needed.
 
 ## Settings
 
-The Polish **Ustawienia.** page has five permanent sections and optional installation guidance.
+The Polish **Ustawienia** page has five permanent sections and optional installation guidance.
 
 - **Wygląd** switches between light (default) and dark. Apply the saved
   theme before mounting React. Only `daily.theme` stores this preference.

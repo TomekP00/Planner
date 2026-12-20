@@ -51,6 +51,7 @@ function SortableRow({
       <button
         type="button"
         className={styles.grip}
+        data-no-swipe=""
         ref={handleRef}
         aria-roledescription="uchwyt do przenoszenia"
         aria-label={`Przenieś: ${activity.name}`}

@@ -6,10 +6,12 @@
   height: var(--viewport-height);
   max-height: none;
   padding: calc(var(--safe-top) + var(--space-4)) var(--safe-right) 0 var(--safe-left);
-  background: var(--backdrop);
+  background: transparent;
   color: var(--text);
   border: 0;
-  overflow: hidden;
+  // showModal focuses a control before the sheet has entered. Only the
+  // content may scroll, or focus will pull the translated panel into view.
+  overflow: clip;
   overscroll-behavior: contain;
 
   &[open] {
@@ -23,8 +25,16 @@
   }
 }
 
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--backdrop);
+  pointer-events: none;
+}
+
 .sheet,
 .confirm {
+  position: relative;
   display: flex;
   flex-direction: column;
   max-height: 100%;

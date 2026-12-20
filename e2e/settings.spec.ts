@@ -7,7 +7,9 @@ function settings(page: Page) {
   return page.getByRole('link', { name: 'Ustawienia' }).click()
 }
 async function closeSheet(page: Page) {
-  await page.getByRole('dialog').last().getByRole('button', { name: 'Zamknij' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(1)
+  await page.getByRole('dialog').getByRole('button', { name: 'Zamknij' }).click()
+  await expect(page.locator('dialog[open]')).toHaveCount(0)
 }
 async function download(page: Page) {
   await button(page, /^Eksportuj dane /).click()
@@ -32,7 +34,7 @@ test('creates, edits, archives, restores and explicitly deletes only the selecte
 }) => {
   await page.clock.setFixedTime(monday)
   await page.goto('/settings')
-  await expect(page.getByRole('heading', { name: 'Ustawienia.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Ustawienia' })).toBeVisible()
   await expect(button(page, /^Moje aktywności \d+$/)).toContainText('0')
   await button(page, /^Moje aktywności \d+$/).click()
   await button(page, 'Dodaj nową aktywność').click()
@@ -110,6 +112,7 @@ test('manages category fields, order, detachment and long names at small widths'
       .getByRole('dialog', { name: 'Nowa kategoria' })
       .getByRole('button', { name: 'Dodaj kategorię' })
       .click()
+    await expect(page.getByRole('dialog', { name: 'Nowa kategoria' })).toHaveCount(0)
     await expect(button(page, 'Edytuj: ' + label)).toBeVisible()
   }
   await button(page, 'Przesuń wyżej: Książki').click()

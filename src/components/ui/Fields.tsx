@@ -51,7 +51,7 @@ export function Checkbox({ label, ...props }: ToggleProps) {
 
 export function Switch({ label, ...props }: ToggleProps) {
   return (
-    <label className={styles.switch}>
+    <label className={styles.switch} data-no-swipe="">
       {label}
       <input {...props} type="checkbox" role="switch" />
       <span aria-hidden="true" className={styles.track} />

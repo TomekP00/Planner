@@ -22,7 +22,7 @@ export function WeekHeader({ today, selected, onSelect }: WeekProps) {
     <>
       <PageHeader
         title={
-          current === selected ? 'Mój dzień.' : selected < current ? 'Miniony dzień.' : 'Plan dnia.'
+          current === selected ? 'Mój dzień' : selected < current ? 'Miniony dzień' : 'Plan dnia'
         }
         eyebrow={<time dateTime={selected}>{day?.fullName}</time>}
         action={

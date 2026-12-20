@@ -67,6 +67,7 @@ test('preserves the form and focus across a reduced visual viewport and dismissa
   await description.fill('Długi opis')
   await page.evaluate(() => {
     const viewport = window.visualViewport!
+    Object.defineProperty(viewport, 'offsetTop', { value: 42, configurable: true })
     Object.defineProperty(viewport, 'height', { value: 364, configurable: true })
     viewport.dispatchEvent(new Event('resize'))
   })
@@ -74,15 +75,18 @@ test('preserves the form and focus across a reduced visual viewport and dismissa
   await expect(sheet).toHaveCSS('height', '364px')
   const field = (await description.boundingBox())!
   const submit = (await button(page, 'Dodaj aktywność').boundingBox())!
-  expect(field.y).toBeGreaterThan(0)
+  await expect(sheet).toHaveCSS('top', '42px')
+  expect(field.y).toBeGreaterThan(42)
   expect(field.y + field.height).toBeLessThanOrEqual(submit.y)
-  expect(submit.y + submit.height).toBeLessThanOrEqual(364)
+  expect(submit.y + submit.height).toBeLessThanOrEqual(42 + 364)
   await page.evaluate(() => {
     const viewport = window.visualViewport!
+    Reflect.deleteProperty(viewport, 'offsetTop')
     Reflect.deleteProperty(viewport, 'height')
     viewport.dispatchEvent(new Event('resize'))
   })
   await expect(sheet).toHaveCSS('height', '874px')
+  await expect(sheet).toHaveCSS('top', '0px')
   await expect(description).toHaveValue('Długi opis')
   await save(page)
   await expect(page.getByText('Długi opis')).toBeVisible()

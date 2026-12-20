@@ -1,3 +1,4 @@
+import { AnimatePresence } from 'motion/react'
 import { useState } from 'react'
 import { Check, ChevronRight, Clock3, Minus } from 'lucide-react'
 import {
@@ -76,60 +77,62 @@ export function ActivityStatistics({
           </div>
         ))}
       </Card>
-      <BottomSheet title={task?.activity.name ?? ''} open={!!task} onClose={() => setId(undefined)}>
+      <AnimatePresence>
         {task && (
-          <div className={styles.sheet}>
-            <div className={styles.title}>
-              <span>{range}</span>
-              <strong>{task.rate}%</strong>
-            </div>
-            <ProgressBar label="Realizacja zadania" value={task.completed} max={task.mandatory} />
-            <div className={styles.pair}>
-              <span>
-                Wykonane <strong>{task.completed}</strong>
-              </span>
-              <span>
-                Niewykonane <strong>{task.missed}</strong>
-              </span>
-              {task.pending > 0 && (
+          <BottomSheet title={task.activity.name} onClose={() => setId(undefined)}>
+            <div className={styles.sheet}>
+              <div className={styles.title}>
+                <span>{range}</span>
+                <strong>{task.rate}%</strong>
+              </div>
+              <ProgressBar label="Realizacja zadania" value={task.completed} max={task.mandatory} />
+              <div className={styles.pair}>
                 <span>
-                  Do zrobienia <strong>{task.pending}</strong>
+                  Wykonane <strong>{task.completed}</strong>
                 </span>
+                <span>
+                  Niewykonane <strong>{task.missed}</strong>
+                </span>
+                {task.pending > 0 && (
+                  <span>
+                    Do zrobienia <strong>{task.pending}</strong>
+                  </span>
+                )}
+              </div>
+              {task.record && (
+                <>
+                  <h3>Seria od początku</h3>
+                  <StreakPair record={task.record} />
+                </>
               )}
+              <h3>Ostatnie dni w tym okresie</h3>
+              <ul>
+                {task.recent.map(({ date, outcome }) => (
+                  <li key={date}>
+                    <time dateTime={date}>{polishDate(date, 'd MMM yyyy')}</time>
+                    {outcome === 'completed' ? (
+                      <span>
+                        <Check size={16} aria-hidden="true" />
+                        Wykonane
+                      </span>
+                    ) : outcome === 'missed' ? (
+                      <span>
+                        <Minus size={16} aria-hidden="true" />
+                        Niewykonane
+                      </span>
+                    ) : (
+                      <span>
+                        <Clock3 size={16} aria-hidden="true" />
+                        Do zrobienia
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
             </div>
-            {task.record && (
-              <>
-                <h3>Seria od początku</h3>
-                <StreakPair record={task.record} />
-              </>
-            )}
-            <h3>Ostatnie dni w tym okresie</h3>
-            <ul>
-              {task.recent.map(({ date, outcome }) => (
-                <li key={date}>
-                  <time dateTime={date}>{polishDate(date, 'd MMM yyyy')}</time>
-                  {outcome === 'completed' ? (
-                    <span>
-                      <Check size={16} aria-hidden="true" />
-                      Wykonane
-                    </span>
-                  ) : outcome === 'missed' ? (
-                    <span>
-                      <Minus size={16} aria-hidden="true" />
-                      Niewykonane
-                    </span>
-                  ) : (
-                    <span>
-                      <Clock3 size={16} aria-hidden="true" />
-                      Do zrobienia
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
+          </BottomSheet>
         )}
-      </BottomSheet>
+      </AnimatePresence>
     </section>
   )
 }

@@ -1,5 +1,8 @@
-import { type ReactNode, useLayoutEffect, useRef } from 'react'
-import { useLocation } from 'react-router'
+import { type ReactNode, Suspense, useLayoutEffect, useRef } from 'react'
+import { matchPath, useLocation } from 'react-router'
+import { routes } from '../../app/router/routes'
+import { useScreenSwipe } from '../../app/router/useScreenSwipe'
+import { ScreenTransition } from './ScreenTransition'
 import { usePwa } from '../../app/pwa'
 import { AppNotifications } from './AppNotifications'
 import { BottomNavigation } from './BottomNavigation'
@@ -8,6 +11,9 @@ import styles from './AppShell.module.scss'
 export function AppShell({ children }: { children: ReactNode }) {
   const { update } = usePwa()
   const { pathname } = useLocation()
+  const index = routes.findIndex(({ path }) => matchPath(path, pathname))
+  const swipe = useScreenSwipe(index, update === 'applying')
+  const scroll = useRef(0)
   const content = useRef<HTMLElement>(null)
 
   useLayoutEffect(() => {
@@ -29,17 +35,34 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [])
 
   useLayoutEffect(() => {
+    scroll.current = 0
     if (content.current) content.current.scrollTop = 0
     content.current?.focus({ preventScroll: true })
   }, [pathname])
 
   return (
     <div className={styles.shell}>
-      <main className={styles.main} ref={content} tabIndex={-1}>
+      <main
+        className={styles.main}
+        ref={content}
+        tabIndex={-1}
+        {...swipe}
+        onScroll={(event) => {
+          scroll.current = event.currentTarget.scrollTop
+        }}
+      >
         <div className={styles.page}>
           <AppNotifications />
-          <div inert={update === 'applying'} aria-busy={update === 'applying'}>
-            {children}
+          <div
+            className={styles.pages}
+            inert={update === 'applying'}
+            aria-busy={update === 'applying'}
+          >
+            <Suspense fallback={<p role="status">Wczytywanie…</p>}>
+              <ScreenTransition index={index} scroll={scroll}>
+                {children}
+              </ScreenTransition>
+            </Suspense>
           </div>
         </div>
       </main>

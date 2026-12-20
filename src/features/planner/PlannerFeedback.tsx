@@ -1,3 +1,4 @@
+import { FloatingLayer } from '../../components/layout/ScreenTransition'
 import { Component, type ReactNode } from 'react'
 import { Button, SectionHeader } from '../../components/ui'
 import { db } from '../../database/db'
@@ -42,9 +43,11 @@ export class PlannerBoundary extends Component<{ children: ReactNode }> {
 export function PlannerNotice({ notice }: { notice?: Notice }) {
   if (!notice) return null
   return (
-    <div role={notice.error ? 'alert' : 'status'} className={styles.notice}>
-      {notice.message}
-    </div>
+    <FloatingLayer>
+      <div role={notice.error ? 'alert' : 'status'} className={styles.notice}>
+        {notice.message}
+      </div>
+    </FloatingLayer>
   )
 }
 

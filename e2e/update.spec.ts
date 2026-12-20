@@ -119,7 +119,7 @@ test('updates between two production builds only after consent and keeps local h
     await expect(html).not.toHaveAttribute('data-release', 'previous', { timeout: 15000 })
     await expect(page.getByRole('switch')).toBeChecked()
     await expect(page.getByText('Dostępna aktualizacja')).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: 'Ustawienia.' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Ustawienia' })).toBeVisible()
     expect(
       await page.evaluate(async () => ({
         other: localStorage.getItem('another-app'),

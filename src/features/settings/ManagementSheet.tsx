@@ -1,3 +1,4 @@
+import { AnimatePresence } from 'motion/react'
 import { useState } from 'react'
 import {
   Archive,
@@ -147,7 +148,7 @@ export function ManagementSheet({ manager, data, today, onClose }: Props) {
   }
   return (
     <>
-      <BottomSheet title={titles[manager]} open onClose={onClose} busy={working}>
+      <BottomSheet title={titles[manager]} onClose={onClose} busy={working}>
         <div className={styles.stack}>
           {notice && <p role={notice.error ? 'alert' : 'status'}>{notice.message}</p>}
           {!archived && (
@@ -253,18 +254,23 @@ export function ManagementSheet({ manager, data, today, onClose }: Props) {
           )}
         </div>
       </BottomSheet>
-      {action?.kind === 'editor' && (
-        <ActivityEditor
-          initial={action.activity}
-          today={today}
-          onClose={close}
-          onSaved={(message) => {
-            notify({ message })
-            close()
-          }}
-        />
-      )}
-      {action?.kind === 'category' && <CategoryEditor initial={action.category} onClose={close} />}
+      <AnimatePresence>
+        {action?.kind === 'editor' && (
+          <ActivityEditor
+            key="activity"
+            initial={action.activity}
+            today={today}
+            onClose={close}
+            onSaved={(message) => {
+              notify({ message })
+              close()
+            }}
+          />
+        )}
+        {action?.kind === 'category' && (
+          <CategoryEditor key="category" initial={action.category} onClose={close} />
+        )}
+      </AnimatePresence>
       {action?.kind === 'archive' && (
         <ActivityMenu
           menu={{ activity: action.activity, action: 'archive' }}
@@ -334,7 +340,6 @@ function CategoryEditor({ initial, onClose }: { initial?: Category; onClose: () 
   }
   return (
     <BottomSheet
-      open
       title={initial ? 'Edytuj kategorię' : 'Nowa kategoria'}
       onClose={onClose}
       busy={busy}

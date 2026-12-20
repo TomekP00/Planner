@@ -1,12 +1,12 @@
 import { expect, test, type Page } from '@playwright/test'
-import { begin, button, daily, save } from './activities'
+import { begin, button, reloadWithFixedTime, daily, save } from './activities'
 
 function january(day: number) {
   return new Date(2026, 0, day, 12)
 }
 async function statistics(page: Page) {
   await page.getByRole('link', { name: 'Statystyki' }).click()
-  await expect(page.getByRole('heading', { name: 'Statystyki.', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Statystyki', level: 1 })).toBeVisible()
 }
 function rate(page: Page) {
   return page.getByRole('progressbar', { name: 'Realizacja zadań' })
@@ -36,7 +36,7 @@ test('starts empty, separates unfinished work from missed days, and loads the tr
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller))
   await context.setOffline(true)
   await page.clock.setFixedTime(january(6))
-  await page.reload()
+  await reloadWithFixedTime(page)
   await expect(rate(page)).toHaveAttribute('aria-valuenow', '0')
   await expect(
     page.getByRole('heading', { name: 'Niewykonane zadania' }).locator('..'),
@@ -65,10 +65,10 @@ test('weights 1/1, 0/2 and 1/2 as 40%, opens task details, and corrects a heatma
   await page.getByRole('checkbox', { name: 'Woda' }).click()
   await expect(page.getByText('100%')).toBeVisible()
   await page.clock.setFixedTime(january(6))
-  await page.reload()
+  await reloadWithFixedTime(page)
   await daily(page, 'Spacer')
   await page.clock.setFixedTime(january(7))
-  await page.reload()
+  await reloadWithFixedTime(page)
   await page.getByRole('checkbox', { name: 'Spacer' }).click()
   await expect(page.getByText('50%')).toBeVisible()
   await statistics(page)

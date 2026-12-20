@@ -99,7 +99,6 @@ export function ActivityEditor({ today, initial, onClose, onSaved }: EditorProps
   return (
     <BottomSheet
       title={title}
-      open
       busy={busy}
       onClose={newCategory ? back : onClose}
       onBack={newCategory || (type && !initial) ? back : undefined}

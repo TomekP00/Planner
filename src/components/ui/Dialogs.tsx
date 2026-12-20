@@ -1,20 +1,20 @@
-import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useCallback, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { protectDialog } from '../../app/updateSafety'
 import { usePwa } from '../../app/pwa'
 import { ChevronLeft, X } from 'lucide-react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react'
+import { fast, instant, sheetClose, sheetOpen, stepResize } from '../../styles/motion'
 import { Button, IconButton } from './Buttons'
 import styles from './Dialogs.module.scss'
 
 type DialogProps = {
-  open: boolean
   title: string
   onClose: () => void
   onBack?: () => void
   busy?: boolean
 }
 
-type PanelProps = Omit<DialogProps, 'open'> & {
+type PanelProps = DialogProps & {
   sheet?: boolean
   description?: string
   children: ReactNode
@@ -23,16 +23,15 @@ type PanelProps = Omit<DialogProps, 'open'> & {
 function Panel({ title, children, sheet = false, description, onClose, onBack, busy }: PanelProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
-  const content = useRef<HTMLDivElement>(null)
-  const previousTitle = useRef(title)
+  const stepHeight = useRef(0)
   const reduceMotion = useReducedMotion()
+  const present = useIsPresent()
+  const enter = reduceMotion ? instant : sheet ? sheetOpen : fast
+  const leave = reduceMotion ? instant : sheet ? sheetClose : fast
   const { update } = usePwa()
 
   useLayoutEffect(() => {
     const dialog = ref.current!
-    dialog.showModal()
-    const release = protectDialog()
-    dialog.querySelector('button')?.focus({ preventScroll: true })
     const viewport = window.visualViewport
     function fitViewport() {
       if (!viewport) return
@@ -51,6 +50,9 @@ function Panel({ title, children, sheet = false, description, onClose, onBack, b
       }
     }
     fitViewport()
+    dialog.showModal()
+    const release = protectDialog()
+    dialog.querySelector('button')?.focus({ preventScroll: true })
     viewport?.addEventListener('resize', fitViewport)
     viewport?.addEventListener('scroll', fitViewport)
     return () => {
@@ -61,38 +63,55 @@ function Panel({ title, children, sheet = false, description, onClose, onBack, b
     }
   }, [])
 
-  useLayoutEffect(() => {
-    if (previousTitle.current === title) return
-    previousTitle.current = title
-    if (content.current) content.current.scrollTop = 0
-    ref.current?.querySelector('h2')?.focus({ preventScroll: true })
-  }, [title])
+  // A new step replaces only the scrollable body. Remember the outgoing
+  // height before React removes it and release the new height after the tween.
+  const step = useCallback(
+    (body: HTMLDivElement | null) => {
+      if (!body) return
+      const from = stepHeight.current
+      if (from) ref.current?.querySelector('h2')?.focus({ preventScroll: true })
+      const to = body.offsetHeight
+      if (!reduceMotion && from && to && from !== to) {
+        // A temporary keyframe effect leaves no inline height on a live form.
+        body.animate([{ height: from + 'px' }, { height: to + 'px' }], stepResize)
+      }
+      return () => {
+        stepHeight.current = body.offsetHeight
+      }
+    },
+    [reduceMotion],
+  )
 
   return (
-    <motion.dialog
+    <dialog
       ref={ref}
       aria-labelledby={titleId}
       aria-describedby={description ? `${titleId}-description` : undefined}
       role={sheet ? 'dialog' : 'alertdialog'}
       className={styles.overlay}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: reduceMotion ? 0 : 0.16 }}
       onCancel={(event) => {
         event.preventDefault()
-        if (!busy) onClose()
+        if (present && !busy) onClose()
       }}
       onClick={(event) => {
-        if (!busy && event.target === event.currentTarget) onClose()
+        if (present && !busy && event.target === event.currentTarget) onClose()
       }}
     >
       <motion.div
+        aria-hidden="true"
+        className={styles.backdrop}
+        initial={reduceMotion ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0, transition: leave }}
+        transition={enter}
+      />
+      <motion.div
         className={sheet ? styles.sheet : styles.confirm}
-        initial={{ y: sheet ? '100%' : 12 }}
-        animate={{ y: 0 }}
-        exit={{ y: sheet ? '100%' : 12 }}
-        transition={{ duration: reduceMotion ? 0 : 0.22, ease: 'easeOut' }}
+        inert={!present}
+        initial={reduceMotion ? false : { y: sheet ? '100%' : 12 }}
+        animate={{ y: sheet ? '0%' : 0 }}
+        exit={{ y: sheet ? '100%' : 12, transition: leave }}
+        transition={enter}
       >
         <header className={styles.header}>
           {onBack && (
@@ -103,7 +122,14 @@ function Panel({ title, children, sheet = false, description, onClose, onBack, b
           </h2>
           {sheet && <IconButton label="Zamknij" icon={X} onClick={onClose} disabled={busy} />}
         </header>
-        <div ref={content} className={styles.content}>
+        <motion.div
+          key={title}
+          ref={step}
+          className={styles.content}
+          initial={reduceMotion ? false : { opacity: 0.65 }}
+          animate={{ opacity: 1 }}
+          transition={reduceMotion ? instant : fast}
+        >
           {update === 'available' && (
             <p className={styles.deferred} role="status">
               Aktualizacja poczeka na zakończenie pracy i zamknięcie okna.
@@ -111,25 +137,19 @@ function Panel({ title, children, sheet = false, description, onClose, onBack, b
           )}
           {description && <p id={`${titleId}-description`}>{description}</p>}
           {children}
-        </div>
+        </motion.div>
       </motion.div>
-    </motion.dialog>
+    </dialog>
   )
 }
 
-export function BottomSheet({ open, children, ...props }: DialogProps & { children: ReactNode }) {
-  return (
-    <AnimatePresence>
-      {open && (
-        <Panel sheet {...props}>
-          {children}
-        </Panel>
-      )}
-    </AnimatePresence>
-  )
+// The owner's AnimatePresence must outlive the conditional editor or manager.
+export function BottomSheet(props: DialogProps & { children: ReactNode }) {
+  return <Panel sheet {...props} />
 }
 
 type ConfirmDialogProps = DialogProps & {
+  open: boolean
   description: string
   confirmLabel: string
   onConfirm: () => void

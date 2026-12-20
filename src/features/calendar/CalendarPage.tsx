@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { CalendarDays, CalendarRange } from 'lucide-react'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { TodayButton, PeriodSwitcher } from '../../components/ui'
@@ -14,6 +14,7 @@ import styles from './CalendarPage.module.scss'
 
 export function CalendarPage() {
   const today = useToday()
+  const navigate = useNavigate()
   const [params] = useSearchParams()
   const [selection, setSelected] = useState<LocalDate | undefined>(() => {
     const date = params.get('date')
@@ -27,10 +28,7 @@ export function CalendarPage() {
   const [view, setView] = useState<CalendarView>('month')
   return (
     <>
-      <PageHeader
-        title="Kalendarz."
-        action={<TodayButton onClick={() => setSelected(undefined)} />}
-      />
+      <PageHeader title="Kalendarz" action={<TodayButton onClick={() => navigate('/')} />} />
       <PeriodSwitcher<CalendarView>
         label="Widok kalendarza"
         value={view}

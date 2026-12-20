@@ -1,9 +1,12 @@
 import { useState } from 'react'
-import { CheckCheck, ChevronDown, ChevronUp, ListPlus } from 'lucide-react'
+import { FloatingLayer } from '../../components/layout/ScreenTransition'
+import { CheckCheck, ChevronUp, ListPlus } from 'lucide-react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { instant, standard } from '../../styles/motion'
 import { EmptyState, FloatingActionButton, IconButton, SectionHeader } from '../../components/ui'
 import { useToday } from '../../hooks/useToday'
 import { PlannerBoundary, PlannerNotice, SkippedTasks } from './PlannerFeedback'
-import { useActivityActions, useNotice, type Notice } from './useActivityActions'
+import { useActivityActions, useNotice } from './useActivityActions'
 import { updateActivityOrder } from '../../database/repositories/activities'
 import type { Activity } from '../../domain/activities/models'
 import { useDayView } from '../../hooks/usePlanner'
@@ -21,6 +24,8 @@ export function TodayPage() {
   const date = selection.today === today ? selection.date : today
   const [editor, setEditor] = useState<{ initial?: Activity }>()
   const [notice, setNotice] = useNotice()
+  const actions = useActivityActions(setNotice)
+  const [menu, setMenu] = useState<MenuState & { date: LocalDate }>()
 
   return (
     <div className={styles.planner}>
@@ -34,32 +39,49 @@ export function TodayPage() {
           key={date}
           date={date}
           today={today}
-          onEdit={(initial) => setEditor({ initial })}
-          notify={setNotice}
+          actions={actions}
+          onMenu={(next) => setMenu({ ...next, date })}
         />
       </PlannerBoundary>
-      <FloatingActionButton
-        label="Dodaj nową aktywność"
-        aria-haspopup="dialog"
-        aria-expanded={!!editor && !editor.initial}
-        onClick={(event) => {
-          event.currentTarget.focus({ preventScroll: true })
-          setEditor({})
-        }}
-      />
-      {editor && (
-        <PlannerBoundary>
-          <ActivityEditor
-            initial={editor.initial}
-            today={today}
-            onClose={() => setEditor(undefined)}
-            onSaved={(message) => {
-              setEditor(undefined)
-              setNotice({ message })
-            }}
-          />
-        </PlannerBoundary>
-      )}
+      <FloatingLayer>
+        <FloatingActionButton
+          label="Dodaj nową aktywność"
+          aria-haspopup="dialog"
+          aria-expanded={!!editor && !editor.initial}
+          onClick={(event) => {
+            event.currentTarget.focus({ preventScroll: true })
+            setEditor({})
+          }}
+        />
+      </FloatingLayer>
+      <PlannerBoundary>
+        <AnimatePresence mode="wait">
+          {menu && (
+            <ActivityMenu
+              key={menu.action}
+              menu={menu}
+              date={menu.date}
+              busy={actions.busy.has(menu.activity.id)}
+              changeMenu={(next) => setMenu(next && { ...next, date: menu.date })}
+              run={actions.run}
+              skip={actions.skip}
+              onEdit={(initial) => setEditor({ initial })}
+            />
+          )}
+          {!menu && editor && (
+            <ActivityEditor
+              key="editor"
+              initial={editor.initial}
+              today={today}
+              onClose={() => setEditor(undefined)}
+              onSaved={(message) => {
+                setEditor(undefined)
+                setNotice({ message })
+              }}
+            />
+          )}
+        </AnimatePresence>
+      </PlannerBoundary>
       <PlannerNotice notice={notice} />
     </div>
   )
@@ -68,17 +90,16 @@ export function TodayPage() {
 type DayProps = {
   date: LocalDate
   today: LocalDate
-  onEdit: (activity: Activity) => void
-  notify: (notice: Notice) => void
+  onMenu: (menu: MenuState) => void
+  actions: ReturnType<typeof useActivityActions>
 }
 
-function DayContent({ date, today, onEdit, notify }: DayProps) {
+function DayContent({ date, today, onMenu, actions }: DayProps) {
   const future = date > today
   const reference = future ? today : date
   const view = useDayView(date, today)
   const [expanded, setExpanded] = useState(true)
-  const [menu, setMenu] = useState<MenuState>()
-  const actions = useActivityActions(notify)
+  const transition = useReducedMotion() ? instant : standard
   const { run, busy, complete } = actions
 
   function order(ids: string[]) {
@@ -88,7 +109,7 @@ function DayContent({ date, today, onEdit, notify }: DayProps) {
   function options(activity: Activity, relapsed = false) {
     return {
       disabled: future || busy.has(activity.id),
-      onMenu: () => setMenu({ action: 'options', activity, relapsed }),
+      onMenu: () => onMenu({ action: 'options', activity, relapsed }),
     }
   }
 
@@ -160,7 +181,7 @@ function DayContent({ date, today, onEdit, notify }: DayProps) {
               <AbstinenceCard
                 habit={habit}
                 {...options(habit.activity, habit.relapsedOnDate)}
-                onReset={() => setMenu({ action: 'reset', activity: habit.activity })}
+                onReset={() => onMenu({ action: 'reset', activity: habit.activity })}
               />
             )}
           </SortableList>
@@ -172,30 +193,39 @@ function DayContent({ date, today, onEdit, notify }: DayProps) {
             title="Wykonane zadania"
             count={completed.length}
             action={
-              <IconButton
-                icon={expanded ? ChevronUp : ChevronDown}
-                label={expanded ? 'Zwiń wykonane zadania' : 'Rozwiń wykonane zadania'}
-                aria-expanded={expanded}
-                aria-controls="completed"
-                onClick={() => setExpanded(!expanded)}
-              />
+              <motion.span
+                className={styles.chevron}
+                initial={false}
+                animate={{ rotate: expanded ? 0 : 180 }}
+                transition={transition}
+              >
+                <IconButton
+                  icon={ChevronUp}
+                  label={expanded ? 'Zwiń wykonane zadania' : 'Rozwiń wykonane zadania'}
+                  aria-expanded={expanded}
+                  aria-controls="completed"
+                  onClick={() => setExpanded((value) => !value)}
+                />
+              </motion.span>
             }
           />
-          <div id="completed" hidden={!expanded}>
-            {tasks(completed, true)}
-          </div>
+          <motion.div
+            id="completed"
+            className={styles.completed}
+            inert={!expanded}
+            aria-hidden={!expanded}
+            initial={false}
+            animate={{
+              gridTemplateRows: expanded ? '1fr' : '0fr',
+              opacity: expanded ? 1 : 0,
+              overflow: 'clip',
+              transitionEnd: { overflow: expanded ? 'visible' : 'clip' },
+            }}
+            transition={transition}
+          >
+            <div>{tasks(completed, true)}</div>
+          </motion.div>
         </section>
-      )}
-      {menu && (
-        <ActivityMenu
-          menu={menu}
-          date={date}
-          busy={busy.has(menu.activity.id)}
-          changeMenu={setMenu}
-          run={run}
-          skip={actions.skip}
-          onEdit={onEdit}
-        />
       )}
     </>
   )

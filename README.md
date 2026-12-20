@@ -12,6 +12,9 @@ works offline after the service worker caches the app. See
 
 ## Use the planner
 
+- Tap the bottom tabs or swipe left or right to move one screen at a time
+  between **Dzisiaj**, **Kalendarz**, **Statystyki** and **Ustawienia**.
+  Start away from the screen edges, drag handles and charts.
 - On **Dzisiaj**, choose **Dodaj nową aktywność**. Pick a daily task,
   selected weekdays, a weekly goal or an abstinence habit. Use **Kategoria**
   to select or create a category. Positive streaks are opt-in. Expand the
@@ -38,8 +41,8 @@ works offline after the service worker caches the app. See
 ## Browse and correct activity history
 
 - Open **Kalendarz** to see the current month. Switch to **Tydzień** for
-  the selected week. The arrows move one period and **Dzisiaj** brings you
-  back to today. Select an adjacent month's date to open that month.
+  the selected week. The arrows move one period and **Dzisiaj** opens the Today
+  planner on the current local date. Select an adjacent month's date to open that month.
 - Keyboard users can move by day or week with the arrow keys, jump to Monday
   or Sunday with Home and End, and change periods with Page Up and Page Down.
 - Each date shows progress for mandatory tasks. The symbol and background
@@ -202,8 +205,10 @@ isolated context. Chromium and WebKit with
 the iPhone 16 Pro profile cover navigation, offline use, date selection,
 activity management, calendar corrections, statistics, heatmap navigation,
 persistence, mouse and keyboard sorting, dialogs, Settings, file downloads,
-replacement imports, reset and both themes. The direct drag and long-press
-touch tests use Chromium's DevTools protocol and skip WebKit.
+replacement imports, reset and both themes. Both engines exercise simulated
+swipes and measure sheet, route and completed-section animations at 402 × 874.
+The native touch tests for direct drag, long press, scrolling and swiping
+use Chromium's DevTools protocol and skip WebKit.
 Layout checks use widths of 320, 375, 402, 430, 768 and
 1440 CSS pixels. Emulation does not cover installation or the software
 keyboard on a physical iPhone. Native iOS share sheets and file providers
@@ -292,6 +297,13 @@ is available. The following checks are pending physical-device verification.
       a reset and undo it. Close and reopen Daily. to check the records.
 - [ ] Check the status area, Dynamic Island, Home indicator, navigation and
       add button in portrait and landscape. Scroll a long day.
+- [ ] Swipe between all tabs, test both ends, scroll the activity map and
+      try native edge navigation in Safari. From a past date in Calendar,
+      use **Dzisiaj** and verify today's plan and the selected tab.
+- [ ] Open and dismiss the add sheet repeatedly. Check the slide starts
+      at the bottom, one backdrop stays through form steps and the page
+      scroll position returns. Toggle completed tasks rapidly. Repeat with
+      Reduce Motion enabled.
 - [ ] Edit a task and category with the keyboard open. Reach all fields
       and Save. Dismiss the keyboard and check the sheet scroll position.
 - [ ] Drag a dotted grip, scroll outside it, cancel a drag, and reopen to
@@ -513,9 +525,15 @@ These captures use test data and emulation.
   The chart loads separately and is precached for offline use.
 - `src/components/layout/` contains the shell, headers and navigation. The
   main area scrolls independently so actions and tabs stay reachable.
+  [ScreenTransition](src/components/layout/ScreenTransition.tsx) keeps
+  fixed controls outside page transforms. [useScreenSwipe](src/app/router/useScreenSwipe.ts)
+  uses the same route order as the tabs.
 - `src/components/ui/` provides buttons, fields, cards, progress indicators,
   headings, badges, empty states and dialogs. Native modal dialogs handle
-  focus and make background controls inert. Motion animates entry and exit.
+  focus and make background controls inert. The outer dialog clips overflow
+  so focus cannot scroll a translated sheet into view. Only its body scrolls.
+  Keep Motion's AnimatePresence around the conditional sheet owner so
+  dismissal finishes before releasing the dialog and update lock.
 - `src/styles/variables.scss` declares typography, spacing and layout tokens.
   The files in `src/styles/themes/` assign semantic colors and shadows. SCSS
   Modules consume these variables. `src/app/theme.ts` applies the stored

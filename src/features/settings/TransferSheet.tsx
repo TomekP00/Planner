@@ -187,7 +187,6 @@ export function TransferSheet({ mode, hasData, onClose, onDone, onExport }: Prop
     <>
       <BottomSheet
         title={title}
-        open
         busy={busy}
         onClose={onClose}
         onBack={exporting && mode !== 'export' ? back : undefined}

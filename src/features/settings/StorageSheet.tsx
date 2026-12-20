@@ -64,7 +64,7 @@ export function StorageSheet({
   }
   const bytes = estimate?.status === 'available' ? estimate.usage : undefined
   return (
-    <BottomSheet title="Pamięć lokalna" open onClose={onClose}>
+    <BottomSheet title="Pamięć lokalna" onClose={onClose}>
       <div className={styles.stack}>
         <dl className={styles.facts}>
           <RecordCounts counts={counts} />
